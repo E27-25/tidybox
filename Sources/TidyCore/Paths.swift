@@ -6,9 +6,16 @@ public enum Paths {
         URL(fileURLWithPath: (path as NSString).expandingTildeInPath).standardizedFileURL
     }
 
+    /// In demo mode, paths under this folder are shown as if it were the home folder.
+    public static var displayRoot: URL?
+
     /// Shortens a path under the home folder to `~/…` for display.
     public static func abbreviate(_ url: URL) -> String {
-        (url.standardizedFileURL.path as NSString).abbreviatingWithTildeInPath
+        let path = url.standardizedFileURL.path
+        if let root = displayRoot?.standardizedFileURL.path, path.hasPrefix(root + "/") {
+            return "~" + path.dropFirst(root.count)
+        }
+        return (path as NSString).abbreviatingWithTildeInPath
     }
 
     public static var home: URL { FileManager.default.homeDirectoryForCurrentUser }

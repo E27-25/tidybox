@@ -31,14 +31,29 @@ final class AppModel: ObservableObject {
     private var saveTask: Task<Void, Never>?
     private var reviewStartCount = 0
 
-    init() {
-        let store = try? StateStore.standard()
-        self.store = store
-        self.state = store?.load() ?? .defaults()
-        if let dir = try? Paths.supportDirectory() {
-            mover = FileMover(journal: Journal(fileURL: dir.appendingPathComponent("journal.jsonl")))
+    /// `TIDYBOX_DEMO=1`, `--demo` or `--screenshots`: use sample files in a temporary folder.
+    nonisolated static var demoRequested: Bool {
+        ProcessInfo.processInfo.environment["TIDYBOX_DEMO"] != nil
+            || CommandLine.arguments.contains("--demo")
+            || CommandLine.arguments.contains("--screenshots")
+    }
+
+    init(demo: Bool = AppModel.demoRequested) {
+        if demo {
+            let sample = DemoData.make()
+            Paths.displayRoot = sample.root
+            store = nil
+            state = sample.state
+            mover = FileMover(journal: Journal(fileURL: sample.root.appendingPathComponent("journal.jsonl")))
         } else {
-            mover = nil
+            let store = try? StateStore.standard()
+            self.store = store
+            self.state = store?.load() ?? .defaults()
+            if let dir = try? Paths.supportDirectory() {
+                mover = FileMover(journal: Journal(fileURL: dir.appendingPathComponent("journal.jsonl")))
+            } else {
+                mover = nil
+            }
         }
         refresh()
         restartWatching()

@@ -38,5 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Live in the menu bar only, with no Dock icon (also when started with `swift run`).
         NSApp.setActivationPolicy(.accessory)
+        if let dir = Screenshots.outputDirectory {
+            Task { @MainActor in await Screenshots.run(to: dir) }
+        }
     }
 }
