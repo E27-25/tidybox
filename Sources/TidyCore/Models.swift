@@ -106,7 +106,7 @@ public enum Condition: Codable, Hashable, Sendable {
         case .nameContains(let t): return "name contains \"\(t)\""
         case .nameMatches(let p): return "name matches /\(p)/"
         case .olderThanDays(let d): return "older than \(d) days"
-        case .inFolder(let p): return "in \(p)"
+        case .inFolder(let p): return "in \(Paths.abbreviate(Paths.expand(p)))"
         case .isFolder(let v): return v ? "is a folder" : "is a file"
         }
     }

@@ -6,6 +6,11 @@ public enum Paths {
         URL(fileURLWithPath: (path as NSString).expandingTildeInPath).standardizedFileURL
     }
 
+    /// Path to save in settings: `~/…` under the real home folder, otherwise absolute.
+    public static func storagePath(_ url: URL) -> String {
+        (url.standardizedFileURL.path as NSString).abbreviatingWithTildeInPath
+    }
+
     /// In demo mode, paths under this folder are shown as if it were the home folder.
     public static var displayRoot: URL?
 

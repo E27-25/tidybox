@@ -61,6 +61,8 @@ enum Screenshots {
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentView = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
         window.setFrameOrigin(NSPoint(x: 60, y: 60))
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
         try? await Task.sleep(nanoseconds: 1_500_000_000)
 

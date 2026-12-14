@@ -30,7 +30,7 @@ struct FoldersSettings: View {
                         TextField("Name", text: $bucket.name)
                             .textFieldStyle(.plain)
                             .frame(width: 160)
-                        Text(bucket.path)
+                        Text(Paths.abbreviate(bucket.url))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -145,7 +145,7 @@ struct GeneralSettings: View {
             Section("Watched folders (your inbox)") {
                 ForEach(model.state.settings.watchedFolders, id: \.self) { path in
                     HStack {
-                        Text(path)
+                        Text(Paths.abbreviate(Paths.expand(path)))
                         Spacer()
                         Button {
                             model.state.settings.watchedFolders.removeAll { $0 == path }
@@ -158,7 +158,7 @@ struct GeneralSettings: View {
                     }
                 }
                 Button("Add folder…") { model.chooseWatchedFolder() }
-                LabeledContent("To Decide folder", value: model.state.settings.toDecidePath)
+                LabeledContent("To Decide folder", value: Paths.abbreviate(model.state.settings.toDecideURL))
             }
         }
         .formStyle(.grouped)

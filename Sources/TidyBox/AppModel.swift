@@ -89,7 +89,7 @@ final class AppModel: ObservableObject {
         let then: String
         switch rule.action {
         case .trash: then = "Trash"
-        case .moveToPath(let p): then = p
+        case .moveToPath(let p): then = Paths.abbreviate(Paths.expand(p))
         case .moveToBucket(let id): then = bucketName(id)
         }
         return "If \(when) → \(then)"
@@ -272,14 +272,14 @@ final class AppModel: ObservableObject {
 
     func chooseBucketFolders() {
         for url in choose(directories: true, prompt: "Add") {
-            state.buckets.append(Bucket(name: url.lastPathComponent, path: Paths.abbreviate(url)))
+            state.buckets.append(Bucket(name: url.lastPathComponent, path: Paths.storagePath(url)))
         }
         refresh()
     }
 
     func chooseWatchedFolder() {
         for url in choose(directories: true, prompt: "Watch") {
-            let path = Paths.abbreviate(url)
+            let path = Paths.storagePath(url)
             if !state.settings.watchedFolders.contains(path) { state.settings.watchedFolders.append(path) }
         }
         restartWatching()
