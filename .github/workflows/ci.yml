@@ -59,7 +59,7 @@ jobs:
         timeout-minutes: 5
         run: |
           mkdir -p docs/screenshots
-          build/TidyBox.app/Contents/MacOS/TidyBox --screenshots "$PWD/docs/screenshots" 2>&1 | tee shots.log
+          build/TidyBox.app/Contents/MacOS/TidyBox --screenshots "$PWD/docs/screenshots" -AppleShowScrollBars WhenScrolling 2>&1 | tee shots.log
           ls -la docs/screenshots
           grep -E "screencapture|Rendered|Screen:|fit on" shots.log | sed 's/^/::notice::/' || true
 

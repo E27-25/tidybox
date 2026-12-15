@@ -56,7 +56,7 @@ struct PreviewSheet: View {
                         .lineLimit(1)
                         .help(move.reason)
                 }
-                .width(min: 150, ideal: 230)
+                .width(min: 150, ideal: 260)
 
                 TableColumn("Destination") { move in
                     Label(model.shortDestination(move), systemImage: model.symbol(for: move))
@@ -84,7 +84,7 @@ struct PreviewSheet: View {
             }
             .padding(20)
         }
-        .frame(width: 680, height: 440)
+        .frame(minWidth: 680, idealWidth: 760, minHeight: 400, idealHeight: 440)
     }
 
     private func included(_ move: PlannedMove) -> Binding<Bool> {

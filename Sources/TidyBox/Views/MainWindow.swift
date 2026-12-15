@@ -13,12 +13,12 @@ struct MainWindow: View {
     var body: some View {
         NavigationSplitView {
             Sidebar()
-                .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 280)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
         } detail: {
             FileListPane()
                 .inspector(isPresented: $showInspector) {
                     InspectorPane()
-                        .inspectorColumnWidth(min: 250, ideal: 270, max: 360)
+                        .inspectorColumnWidth(min: 240, ideal: 250, max: 360)
                 }
                 .toolbar {
                     ToolbarItemGroup(placement: .primaryAction) {
@@ -256,32 +256,26 @@ struct FileListPane: View {
                         .truncationMode(.middle)
                 }
             }
-            .width(min: 180, ideal: 250)
+            .width(min: 150, ideal: 210)
 
             TableColumn("Date Added", value: \.created) { item in
                 Text(Format.added(item.created))
                     .foregroundStyle(.secondary)
             }
-            .width(min: 100, ideal: 140)
+            .width(min: 90, ideal: 125)
 
             TableColumn("Size", value: \.size) { item in
                 Text(Format.size(item.size))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-            .width(min: 56, ideal: 70)
+            .width(min: 52, ideal: 62)
 
             TableColumn("Kind", value: \.kindDescription) { item in
                 Text(item.kindDescription)
                     .foregroundStyle(.secondary)
             }
-            .width(min: 80, ideal: 110)
-
-            TableColumn("Location", value: \.locationName) { item in
-                Text(item.locationName)
-                    .foregroundStyle(.secondary)
-            }
-            .width(min: 70, ideal: 90)
+            .width(min: 70, ideal: 100)
         } rows: {
             ForEach(visibleItems) { item in
                 TableRow(item)

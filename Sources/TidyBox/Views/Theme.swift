@@ -33,6 +33,10 @@ extension InboxItem {
     /// "PDF document", "Disk Image", "Folder": the same words Finder uses.
     var kindDescription: String {
         if isDirectory && url.pathExtension.lowercased() != "app" { return "Folder" }
+        let friendly = ["docx": "Word document", "doc": "Word document", "xlsx": "Excel workbook",
+                        "xls": "Excel workbook", "pptx": "PowerPoint deck", "ppt": "PowerPoint deck",
+                        "csv": "CSV document"]
+        if let name = friendly[url.pathExtension.lowercased()] { return name }
         if let type = UTType(filenameExtension: url.pathExtension), let text = type.localizedDescription {
             return text.prefix(1).uppercased() + text.dropFirst()
         }

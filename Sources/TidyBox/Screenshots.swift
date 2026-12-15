@@ -48,7 +48,7 @@ enum Screenshots {
         model.planRules()
         await waitFor { !model.preview.isEmpty }
         model.showPreview = false
-        await shoot(PreviewSheet().environmentObject(model), size: CGSize(width: 680, height: 440),
+        await shoot(PreviewSheet().environmentObject(model), size: CGSize(width: 760, height: 440),
                     frame: .panel(.windowBackground, radius: 14), file: dir.appendingPathComponent("rule-preview.png"))
 
         await shoot(FoldersSettings().environmentObject(model), size: CGSize(width: 620, height: 420),
@@ -93,7 +93,6 @@ enum Screenshots {
             window = NSWindow(contentViewController: hosting)
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.toolbarStyle = .unified
-            window.title = "TidyBox"
             window.setContentSize(contentSize)
         case .panel(let material, let radius):
             window = KeyableWindow(contentRect: NSRect(origin: .zero, size: contentSize),
