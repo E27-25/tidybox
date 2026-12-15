@@ -12,7 +12,12 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-26 builds with Xcode 26 (Liquid Glass); macos-15 checks the fallback for older systems.
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
 
@@ -36,7 +41,7 @@ jobs:
             | grep -E '^/[^:]+:[0-9]+(:[0-9]+)?: error: ' \
             | sed -E "s#^$GITHUB_WORKSPACE/##" \
             | sort -u | head -60 \
-            | sed -E 's#^([^:]+):([0-9]+)(:[0-9]+)?: error: (.*)#::error file=\1,line=\2::\4#'
+            | sed -E 's#^([^:]+):([0-9]+)(:[0-9]+)?: error: (.*)#::error file=\1,line=\2::[${{ matrix.os }}] \4#'
 
       - name: Bundle the app
         run: |
@@ -44,29 +49,33 @@ jobs:
           scripts/bundle.sh
 
       - uses: actions/upload-artifact@v4
+        if: matrix.os == 'macos-26'
         with:
           name: TidyBox-app
           path: build/TidyBox.zip
 
       - name: Screenshots (demo data, nothing real is touched)
-        timeout-minutes: 4
+        if: matrix.os == 'macos-26'
+        timeout-minutes: 5
         run: |
           mkdir -p docs/screenshots
-          build/TidyBox.app/Contents/MacOS/TidyBox --screenshots "$PWD/docs/screenshots"
+          build/TidyBox.app/Contents/MacOS/TidyBox --screenshots "$PWD/docs/screenshots" 2>&1 | tee shots.log
           ls -la docs/screenshots
+          grep -E "screencapture|Rendered|Screen:|fit on" shots.log | sed 's/^/::notice::/' || true
 
       - name: Commit screenshots
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: matrix.os == 'macos-26' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/screenshots
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update screenshots [skip ci]"
+          git pull --rebase origin main
           git push origin HEAD:main
 
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: matrix.os == 'macos-26' && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: build/TidyBox.zip
