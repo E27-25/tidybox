@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
+import TidyCore
 
 /// `TidyBox --screenshots <folder>` shows the main screens with demo data, captures them
-/// from the screen (so Liquid Glass and translucency show), saves PNGs and quits.
+/// from the screen (so translucency and Liquid Glass show), saves PNGs and quits.
 /// CI uses it to keep the README pictures up to date.
 @MainActor
 enum Screenshots {
@@ -12,43 +13,59 @@ enum Screenshots {
         return URL(fileURLWithPath: args[i + 1], isDirectory: true)
     }
 
+    private enum Frame {
+        /// A normal window with a title bar and toolbar.
+        case window
+        /// A borderless panel with rounded corners and a material behind it (menus, sheets).
+        case panel(NSVisualEffectView.Material, radius: CGFloat)
+    }
+
     static func run(to dir: URL) async {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         if let screen = NSScreen.main {
-            print("Screen: \(screen.frame.size), scale \(screen.backingScaleFactor)")
+            print("Screen: \(screen.frame.size), visible \(screen.visibleFrame.size), scale \(screen.backingScaleFactor)")
         }
         let model = AppModel(demo: true)
         await waitFor { !model.inbox.isEmpty }
 
-        await shoot(BoardView().environmentObject(model), size: CGSize(width: 1000, height: 690),
+        let board = CGSize(width: 1000, height: 640)
+        select(model, named: "Screenshot")
+        await shoot(MainWindow().environmentObject(model), size: board, frame: .window,
                     file: dir.appendingPathComponent("board.png"))
-        await shoot(BoardView().environmentObject(model), size: CGSize(width: 1000, height: 690),
+        await shoot(MainWindow().environmentObject(model), size: board, frame: .window,
                     file: dir.appendingPathComponent("board-dark.png"), dark: true)
 
-        await shoot(MenuPanel().environmentObject(model), size: CGSize(width: 340, height: 0),
-                    file: dir.appendingPathComponent("menubar.png"), chrome: false)
+        await shoot(MenuPanel().environmentObject(model), size: CGSize(width: 290, height: 0),
+                    frame: .panel(.menu, radius: 12), file: dir.appendingPathComponent("menubar.png"))
 
         model.startReview()
         await waitFor { !model.toDecide.isEmpty }
-        await shoot(BoardView().environmentObject(model), size: CGSize(width: 1000, height: 600),
+        select(model, named: "old-resume")
+        await shoot(MainWindow().environmentObject(model), size: CGSize(width: 1000, height: 560), frame: .window,
                     file: dir.appendingPathComponent("review.png"))
-        model.mode = .inbox
+        model.finishReview()
 
         model.planRules()
         await waitFor { !model.preview.isEmpty }
         model.showPreview = false
-        await shoot(PreviewSheet().environmentObject(model), size: CGSize(width: 660, height: 500),
-                    file: dir.appendingPathComponent("rule-preview.png"))
+        await shoot(PreviewSheet().environmentObject(model), size: CGSize(width: 680, height: 440),
+                    frame: .panel(.windowBackground, radius: 14), file: dir.appendingPathComponent("rule-preview.png"))
 
-        await shoot(FoldersSettings().environmentObject(model), size: CGSize(width: 620, height: 440),
-                    file: dir.appendingPathComponent("settings-folders.png"), opaque: true)
-        await shoot(RulesSettings().environmentObject(model), size: CGSize(width: 620, height: 440),
-                    file: dir.appendingPathComponent("settings-rules.png"), opaque: true)
+        await shoot(FoldersSettings().environmentObject(model), size: CGSize(width: 620, height: 420),
+                    frame: .window, file: dir.appendingPathComponent("settings-folders.png"))
+        await shoot(RulesSettings().environmentObject(model), size: CGSize(width: 620, height: 460),
+                    frame: .window, file: dir.appendingPathComponent("settings-rules.png"))
         await shoot(GeneralSettings().environmentObject(model), size: CGSize(width: 620, height: 520),
-                    file: dir.appendingPathComponent("settings-general.png"), opaque: true)
+                    frame: .window, file: dir.appendingPathComponent("settings-general.png"))
 
         print("Saved screenshots to \(dir.path)")
         exit(0)
+    }
+
+    private static func select(_ model: AppModel, named prefix: String) {
+        if let item = model.currentItems.first(where: { $0.name.hasPrefix(prefix) }) {
+            model.selection = [item.id]
+        }
     }
 
     private static func waitFor(_ condition: () -> Bool) async {
@@ -60,50 +77,54 @@ enum Screenshots {
     }
 
     /// Shows `view` in a real window over the desktop and captures it.
-    /// `chrome: false` makes a borderless rounded panel (for the menu bar panel).
-    /// `opaque: true` uses a normal window background (for Settings).
-    private static func shoot<V: View>(_ view: V, size: CGSize, file: URL, dark: Bool = false,
-                                       chrome: Bool = true, opaque: Bool = false) async {
-        var frameSize = size
+    private static func shoot<V: View>(_ view: V, size: CGSize, frame: Frame, file: URL, dark: Bool = false) async {
+        var contentSize = size
         if size.height == 0 {
-            let probe = NSHostingView(rootView: view)
-            frameSize.height = ceil(probe.fittingSize.height)
+            let probe = NSHostingView(rootView: view.frame(width: size.width))
+            contentSize.height = ceil(probe.fittingSize.height)
         }
-        let style: NSWindow.StyleMask = chrome
-            ? [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-            : [.borderless, .fullSizeContentView]
-        let window = KeyableWindow(contentRect: NSRect(origin: .zero, size: frameSize), styleMask: style,
-                                   backing: .buffered, defer: false)
+
+        let window: NSWindow
+        switch frame {
+        case .window:
+            let hosting = NSHostingController(rootView: view)
+            hosting.sizingOptions = []
+            hosting.sceneBridgingOptions = .all
+            window = NSWindow(contentViewController: hosting)
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            window.toolbarStyle = .unified
+            window.title = "TidyBox"
+            window.setContentSize(contentSize)
+        case .panel(let material, let radius):
+            window = KeyableWindow(contentRect: NSRect(origin: .zero, size: contentSize),
+                                   styleMask: [.borderless, .fullSizeContentView], backing: .buffered, defer: false)
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            let backdrop = NSVisualEffectView(frame: NSRect(origin: .zero, size: contentSize))
+            backdrop.material = material
+            backdrop.blendingMode = .behindWindow
+            backdrop.state = .active
+            backdrop.wantsLayer = true
+            backdrop.layer?.cornerRadius = radius
+            backdrop.layer?.masksToBounds = true
+            let host = NSHostingView(rootView: view.frame(width: contentSize.width, height: contentSize.height))
+            host.frame = backdrop.bounds
+            host.autoresizingMask = [.width, .height]
+            backdrop.addSubview(host)
+            window.contentView = backdrop
+        }
         window.isReleasedWhenClosed = false
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isOpaque = false
-        window.backgroundColor = .clear
         window.hasShadow = true
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
 
-        let backdrop = NSVisualEffectView(frame: NSRect(origin: .zero, size: frameSize))
-        backdrop.material = opaque ? .windowBackground : (chrome ? .underWindowBackground : .popover)
-        backdrop.blendingMode = opaque ? .withinWindow : .behindWindow
-        backdrop.state = .active
-        backdrop.wantsLayer = true
-        if !chrome {
-            backdrop.layer?.cornerRadius = 18
-            backdrop.layer?.masksToBounds = true
-        }
-        let host = NSHostingView(rootView: view.frame(width: frameSize.width, height: frameSize.height))
-        host.frame = backdrop.bounds
-        host.autoresizingMask = [.width, .height]
-        backdrop.addSubview(host)
-        window.contentView = backdrop
-
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1920, height: 1080)
-        window.setFrameOrigin(NSPoint(x: screen.minX + max(0, (screen.width - frameSize.width) / 2),
-                                      y: screen.minY + max(0, (screen.height - frameSize.height) / 2)))
+        let windowSize = window.frame.size
+        window.setFrameOrigin(NSPoint(x: screen.minX + max(0, (screen.width - windowSize.width) / 2),
+                                      y: screen.minY + max(0, (screen.height - windowSize.height) / 2)))
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
-        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        try? await Task.sleep(nanoseconds: 2_500_000_000)
 
         if !captureScreen(window, to: file) {
             renderOffscreen(window, to: file)
@@ -115,7 +136,7 @@ enum Screenshots {
         guard let screen = window.screen ?? NSScreen.main else { return false }
         let f = window.frame
         guard screen.frame.contains(f) else {
-            print("Window does not fit on the screen; using offscreen rendering")
+            print("Window \(f) does not fit on the screen; using offscreen rendering")
             return false
         }
         let top = screen.frame.maxY - f.maxY
@@ -128,7 +149,7 @@ enum Screenshots {
         p.waitUntilExit()
         let attrs = try? FileManager.default.attributesOfItem(atPath: file.path)
         let bytes = (attrs?[.size] as? NSNumber)?.intValue ?? 0
-        print("screencapture \(file.lastPathComponent): status \(p.terminationStatus), \(bytes) bytes")
+        print("screencapture \(file.lastPathComponent): status \(p.terminationStatus), \(bytes) bytes, frame \(f)")
         return p.terminationStatus == 0 && bytes > 10_000
     }
 

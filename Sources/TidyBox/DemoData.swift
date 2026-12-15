@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import TidyCore
 
@@ -43,7 +44,7 @@ enum DemoData {
         put(downloads, "Figma-124.5.dmg", kb: 9_000, days: 10)
         put(downloads, "trip-photos.zip", kb: 12_000, days: 45)
         put(downloads, "podcast_ep12.mp3", kb: 6_400, days: 52)
-        put(desktop, "Screenshot 2026-12-14 at 10.02.11.png", kb: 410, days: 0)
+        put(desktop, "Screenshot 2026-12-14 at 10.02.11.png", kb: 410, days: 0, content: samplePNG())
         put(desktop, "todo.txt", kb: 2, days: 3)
         put(toDecide, "old-resume.pdf", kb: 120, days: 40)
         put(toDecide, "conference-poster.png", kb: 2_600, days: 35)
@@ -83,5 +84,43 @@ enum DemoData {
             review.record(date: now.addingTimeInterval(-Double(weeksAgo) * 7 * 86_400), itemsBefore: 12, itemsAfter: 0)
         }
         return (root, AppState(buckets: buckets, rules: rules, settings: settings, learner: learner, review: review))
+    }
+
+    /// A small picture of a window, so the sample screenshot has a real Quick Look thumbnail.
+    static func samplePNG() -> Data? {
+        let w = 1440, h = 900
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h,
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let context = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        let background = NSGradient(colors: [NSColor(calibratedRed: 0.20, green: 0.32, blue: 0.58, alpha: 1),
+                                             NSColor(calibratedRed: 0.52, green: 0.40, blue: 0.68, alpha: 1)])
+        background?.draw(in: NSRect(x: 0, y: 0, width: w, height: h), angle: 35)
+
+        let window = NSBezierPath(roundedRect: NSRect(x: 220, y: 150, width: 1000, height: 620), xRadius: 20, yRadius: 20)
+        NSColor.white.setFill()
+        window.fill()
+        NSGraphicsContext.saveGraphicsState()
+        window.addClip()
+        NSColor(calibratedWhite: 0.94, alpha: 1).setFill()
+        NSBezierPath(rect: NSRect(x: 220, y: 150, width: 240, height: 620)).fill()
+        NSColor(calibratedWhite: 0.86, alpha: 1).setFill()
+        for i in 0..<7 {
+            NSBezierPath(roundedRect: NSRect(x: 250, y: 640 - i * 44, width: 150 - (i % 3) * 30, height: 16),
+                         xRadius: 8, yRadius: 8).fill()
+            NSBezierPath(roundedRect: NSRect(x: 500, y: 640 - i * 60, width: 620 - (i % 3) * 140, height: 22),
+                         xRadius: 11, yRadius: 11).fill()
+        }
+        NSColor(calibratedRed: 0.25, green: 0.47, blue: 0.95, alpha: 1).setFill()
+        NSBezierPath(roundedRect: NSRect(x: 500, y: 190, width: 160, height: 40), xRadius: 10, yRadius: 10).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        for (i, color) in [NSColor.systemRed, NSColor.systemYellow, NSColor.systemGreen].enumerated() {
+            color.setFill()
+            NSBezierPath(ovalIn: NSRect(x: 246 + i * 26, y: 732, width: 16, height: 16)).fill()
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])
     }
 }

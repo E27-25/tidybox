@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TidyCore
 
-/// Shows what "Run rules" would do. Nothing moves until Apply.
+/// Shows what "Run Rules" would do. Nothing moves until you confirm.
 struct PreviewSheet: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -13,96 +13,85 @@ struct PreviewSheet: View {
     }
 
     var body: some View {
-        ZStack {
-            AuroraBackground().opacity(0.7)
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    Image(systemName: "wand.and.stars")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Theme.brand, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(model.preview.isEmpty ? "Nothing to tidy" : "Ready to tidy \(model.preview.count) item\(model.preview.count == 1 ? "" : "s")")
-                            .font(.title3.weight(.semibold))
-                        Text(model.preview.isEmpty ? "Your rules don't match anything right now."
-                                                   : "Untick anything you want to keep. You can undo afterwards.")
-                            .foregroundStyle(.secondary)
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: "wand.and.stars")
+                    .font(.system(size: 26, weight: .regular))
+                    .foregroundStyle(.tint)
+                    .frame(width: 34)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(model.preview.isEmpty ? "Nothing to Tidy" : "Run Rules")
+                        .font(.headline)
+                    Text(model.preview.isEmpty
+                         ? "Your rules don't match anything right now."
+                         : "\(Format.items(model.preview.count)) match your rules. Uncheck anything you want to keep where it is.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                 }
-                ScrollView {
-                    LazyVStack(spacing: 6) {
-                        ForEach(model.preview) { move in
-                            row(move)
-                        }
-                    }
-                }
-                .scrollIndicators(.never)
-                HStack {
-                    Spacer()
-                    Button("Cancel") { dismiss() }
-                        .glassButton()
-                        .keyboardShortcut(.cancelAction)
-                    Button("Apply \(chosen.count)") {
-                        model.apply(chosen)
-                        dismiss()
-                    }
-                    .glassButton(prominent: true)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(chosen.isEmpty)
-                }
-                .controlSize(.large)
             }
-            .padding(22)
-        }
-        .frame(width: 660, height: 500)
-        .presentationBackground(.thinMaterial)
-    }
+            .padding(20)
 
-    private func row(_ move: PlannedMove) -> some View {
-        let on = Binding(
-            get: { !skipped.contains(move.id) },
-            set: { value in
-                if value { skipped.remove(move.id) } else { skipped.insert(move.id) }
-            })
-        return HStack(spacing: 12) {
-            Toggle("", isOn: on)
-                .toggleStyle(.checkbox)
-                .labelsHidden()
-            Image(nsImage: NSWorkspace.shared.icon(forFile: move.item.url.path))
-                .resizable()
-                .frame(width: 28, height: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(move.item.name)
-                    .font(.body.weight(.medium))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(move.reason)
+            Table(model.preview) {
+                TableColumn("") { move in
+                    Toggle("", isOn: included(move))
+                        .toggleStyle(.checkbox)
+                        .labelsHidden()
+                }
+                .width(22)
+
+                TableColumn("Name") { move in
+                    HStack(spacing: 6) {
+                        FileIcon(url: move.item.url)
+                        Text(move.item.name)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .opacity(skipped.contains(move.id) ? 0.45 : 1)
+                }
+                .width(min: 170, ideal: 220)
+
+                TableColumn("Rule") { move in
+                    Text(move.reason)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .help(move.reason)
+                }
+                .width(min: 150, ideal: 230)
+
+                TableColumn("Destination") { move in
+                    Label(model.shortDestination(move), systemImage: model.symbol(for: move))
+                        .foregroundStyle(move.destination == .trash ? Color.red : Color.primary)
+                        .help(model.destinationText(move))
+                }
+                .width(min: 100, ideal: 130)
+            }
+            .tableStyle(.bordered(alternatesRowBackgrounds: true))
+            .padding(.horizontal, 20)
+
+            HStack {
+                Text("Moves can be undone with ⌘Z. Trashed files stay in the Trash.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button(chosen.count == 1 ? "Move 1 Item" : "Move \(chosen.count) Items") {
+                    model.apply(chosen)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(chosen.isEmpty)
             }
-            Spacer(minLength: 8)
-            destinationChip(move)
+            .padding(20)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .glassSurface(cornerRadius: 16)
-        .opacity(on.wrappedValue ? 1 : 0.55)
+        .frame(width: 680, height: 440)
     }
 
-    private func destinationChip(_ move: PlannedMove) -> some View {
-        let color = model.color(for: move.destination)
-        return HStack(spacing: 5) {
-            Image(systemName: "arrow.right")
-                .font(.caption.weight(.bold))
-            Text(model.shortDestination(move))
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-        }
-        .foregroundStyle(color)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(color.opacity(0.15), in: Capsule())
+    private func included(_ move: PlannedMove) -> Binding<Bool> {
+        Binding(
+            get: { !skipped.contains(move.id) },
+            set: { on in
+                if on { skipped.remove(move.id) } else { skipped.insert(move.id) }
+            })
     }
 }

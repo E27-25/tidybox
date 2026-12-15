@@ -22,12 +22,12 @@ struct TidyBoxApp: App {
         .menuBarExtraStyle(.window)
 
         Window("TidyBox", id: "board") {
-            BoardView()
+            MainWindow()
                 .environmentObject(model)
-                .frame(minWidth: 860, minHeight: 540)
+                .frame(minWidth: 860, minHeight: 500)
         }
-        .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1120, height: 720)
+        .windowToolbarStyle(.unified)
+        .defaultSize(width: 1100, height: 680)
 
         Settings {
             SettingsView()

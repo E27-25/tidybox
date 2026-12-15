@@ -4,10 +4,11 @@ import TidyCore
 
 @MainActor
 final class AppModel: ObservableObject {
-    enum BoardMode: String, CaseIterable, Identifiable {
-        case inbox = "Inbox"
-        case review = "Weekly review"
-        var id: String { rawValue }
+    /// What the sidebar shows. `inbox(nil)` is every watched folder together.
+    enum Section: Hashable {
+        case inbox(String?)
+        case toDecide
+        case folder(UUID)
     }
 
     @Published var state: AppState {
@@ -20,7 +21,16 @@ final class AppModel: ObservableObject {
     @Published var preview: [PlannedMove] = []
     @Published var showPreview = false
     @Published var isWorking = false
-    @Published var mode: BoardMode = .inbox
+    @Published var section: Section? = .inbox(nil) {
+        didSet {
+            guard section != oldValue else { return }
+            selection = []
+            loadFolder()
+        }
+    }
+    @Published var selection: Set<InboxItem.ID> = []
+    @Published private(set) var folderItems: [InboxItem] = []
+    @Published private(set) var isReviewing = false
     @Published var toast: String?
 
     private let store: StateStore?
@@ -30,6 +40,7 @@ final class AppModel: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     private var changeTask: Task<Void, Never>?
     private var saveTask: Task<Void, Never>?
+    private var folderTask: Task<Void, Never>?
     private var reviewStartCount = 0
 
     /// `TIDYBOX_DEMO=1`, `--demo` or `--screenshots`: use sample files in a temporary folder.
@@ -96,17 +107,73 @@ final class AppModel: ObservableObject {
         return "If \(when) → \(then)"
     }
 
-    func color(for destination: PlannedMove.Destination) -> Color {
-        switch destination {
+    /// Destination folders shown in the sidebar (To Decide has its own place).
+    var destinations: [Bucket] {
+        let decide = state.settings.toDecideURL.standardizedFileURL.path
+        return state.buckets.filter { $0.url.standardizedFileURL.path != decide }
+    }
+
+    var currentSection: Section { section ?? .inbox(nil) }
+
+    /// The files listed for the selected sidebar item.
+    var currentItems: [InboxItem] {
+        switch currentSection {
+        case .inbox(.none): return inbox
+        case .inbox(.some(let path)): return inbox.filter { $0.sourceFolder.standardizedFileURL.path == path }
+        case .toDecide: return toDecide
+        case .folder: return folderItems
+        }
+    }
+
+    var title: String {
+        switch currentSection {
+        case .inbox(.none): return "Inbox"
+        case .inbox(.some(let path)): return URL(fileURLWithPath: path).lastPathComponent
+        case .toDecide: return "To Decide"
+        case .folder(let id): return bucketName(id)
+        }
+    }
+
+    var subtitle: String {
+        let n = currentItems.count
+        let items = n == 1 ? "1 item" : "\(n) items"
+        switch currentSection {
+        case .folder(let id):
+            if let b = state.buckets.first(where: { $0.id == id }) { return "\(items) · \(Paths.abbreviate(b.url))" }
+            return items
+        default:
+            return items
+        }
+    }
+
+    func count(in folder: URL) -> Int {
+        let path = folder.standardizedFileURL.path
+        return inbox.filter { $0.sourceFolder.standardizedFileURL.path == path }.count
+    }
+
+    static func symbol(forWatched url: URL) -> String {
+        switch url.lastPathComponent {
+        case "Downloads": return "arrow.down.circle"
+        case "Desktop": return "menubar.dock.rectangle"
+        case "Documents": return "doc"
+        default: return "folder"
+        }
+    }
+
+    func symbol(for move: PlannedMove) -> String {
+        switch move.destination {
         case .trash:
-            return .red
+            return "trash"
         case .folder(let url):
             let path = url.standardizedFileURL.path
-            if let i = state.buckets.firstIndex(where: { $0.url.standardizedFileURL.path == path }) {
-                return Theme.bucketColor(i)
-            }
-            return path == state.settings.toDecideURL.standardizedFileURL.path ? .orange : .accentColor
+            if path == state.settings.toDecideURL.standardizedFileURL.path { return "questionmark.folder" }
+            return state.buckets.first { $0.url.standardizedFileURL.path == path }?.symbol ?? "folder"
         }
+    }
+
+    /// What the rules would do with one item, for the inspector.
+    func suggestedMove(for item: InboxItem) -> PlannedMove? {
+        RuleEngine(rules: state.rules, buckets: state.buckets).plan(for: [item]).first
     }
 
     func shortDestination(_ move: PlannedMove) -> String {
@@ -146,6 +213,27 @@ final class AppModel: ObservableObject {
                 let since = Date().addingTimeInterval(-7 * 86_400)
                 self.tidiedThisWeek = mover.journal.load().filter { $0.date >= since }.count
             }
+            let visible = Set(self.currentItems.map(\.id))
+            if case .folder = self.currentSection {} else { self.selection.formIntersection(visible) }
+        }
+        loadFolder()
+    }
+
+    /// Lists what's inside the destination folder selected in the sidebar.
+    private func loadFolder() {
+        folderTask?.cancel()
+        guard case .folder(let id) = currentSection,
+              let bucket = state.buckets.first(where: { $0.id == id }) else {
+            folderItems = []
+            return
+        }
+        let url = bucket.url
+        folderTask = Task {
+            let items = await Task.detached(priority: .userInitiated) {
+                InboxScanner().scan(folder: url)
+            }.value
+            guard !Task.isCancelled else { return }
+            self.folderItems = items
         }
     }
 
@@ -284,7 +372,8 @@ final class AppModel: ObservableObject {
     // MARK: - Weekly review
 
     func startReview() {
-        mode = .review
+        isReviewing = true
+        section = .toDecide
         reviewStartCount = toDecide.count + inbox.count
         refresh()
     }
@@ -292,7 +381,8 @@ final class AppModel: ObservableObject {
     func finishReview() {
         state.review.record(itemsBefore: max(reviewStartCount, toDecide.count + inbox.count),
                             itemsAfter: toDecide.count + inbox.count)
-        mode = .inbox
+        isReviewing = false
+        section = .inbox(nil)
         let s = streak
         showToast("Review done · \(s) week\(s == 1 ? "" : "s") in a row")
     }

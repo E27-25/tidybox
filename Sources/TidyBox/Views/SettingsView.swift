@@ -11,67 +11,103 @@ struct SettingsView: View {
             GeneralSettings()
                 .tabItem { Label("General", systemImage: "gearshape") }
         }
-        .frame(width: 620, height: 440)
+        .frame(width: 620, height: 460)
+    }
+}
+
+/// The classic macOS list with + and − buttons underneath.
+struct EditableListFooter: View {
+    let add: (() -> Void)?
+    let remove: () -> Void
+    let canRemove: Bool
+    var note: String?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if let add {
+                Button(action: add) {
+                    Image(systemName: "plus").frame(width: 24, height: 20)
+                }
+                Divider().frame(height: 14)
+            }
+            Button(action: remove) {
+                Image(systemName: "minus").frame(width: 24, height: 20)
+            }
+            .disabled(!canRemove)
+            Spacer()
+            if let note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.borderless)
     }
 }
 
 struct FoldersSettings: View {
     @EnvironmentObject var model: AppModel
+    @State private var selected: UUID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Destination folders. The first nine also get the keys 1–9 on the board.")
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Destination folders")
+                .font(.headline)
+            Text("These appear in the sidebar. Drag files onto them, or press 1–9 for the first nine.")
+                .font(.callout)
                 .foregroundStyle(.secondary)
-            List {
+            List(selection: $selected) {
                 ForEach($model.state.buckets) { $bucket in
-                    HStack {
+                    HStack(spacing: 8) {
                         Image(systemName: bucket.symbol)
-                            .frame(width: 20)
+                            .foregroundStyle(.tint)
+                            .frame(width: 18)
                         TextField("Name", text: $bucket.name)
                             .textFieldStyle(.plain)
                             .frame(width: 160)
                         Text(Paths.abbreviate(bucket.url))
-                            .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        Spacer()
-                        Button {
-                            model.removeBucket(bucket)
-                        } label: {
-                            Image(systemName: "minus.circle")
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Remove from TidyBox (the folder itself stays)")
                     }
+                    .tag(bucket.id)
                 }
                 .onMove { from, to in model.state.buckets.move(fromOffsets: from, toOffset: to) }
             }
-            HStack {
-                Button("Add folder…") { model.chooseBucketFolders() }
-                Spacer()
-                Text("Drag rows to reorder.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            .listStyle(.bordered(alternatesRowBackgrounds: true))
+            EditableListFooter(add: { model.chooseBucketFolders() },
+                               remove: removeSelected,
+                               canRemove: selected != nil,
+                               note: "Drag to reorder. Removing a folder here never deletes it.")
         }
-        .padding()
+        .padding(20)
+    }
+
+    private func removeSelected() {
+        guard let id = selected, let bucket = model.state.buckets.first(where: { $0.id == id }) else { return }
+        model.removeBucket(bucket)
+        selected = nil
     }
 }
 
 struct RulesSettings: View {
     @EnvironmentObject var model: AppModel
+    @State private var selected: UUID?
     @State private var word = ""
     @State private var bucketID: UUID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Rules run from top to bottom; the first one that matches decides. Drag to reorder.")
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Rules")
+                .font(.headline)
+            Text("Checked rules run from top to bottom; the first match decides. Run Rules always shows a preview first.")
+                .font(.callout)
                 .foregroundStyle(.secondary)
-            List {
+            List(selection: $selected) {
                 ForEach($model.state.rules) { $rule in
-                    HStack(alignment: .top) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Toggle("", isOn: $rule.enabled)
+                            .toggleStyle(.checkbox)
                             .labelsHidden()
                         VStack(alignment: .leading, spacing: 2) {
                             Text(rule.name)
@@ -81,34 +117,31 @@ struct RulesSettings: View {
                         }
                         Spacer()
                         if rule.origin == .learned {
-                            Text("learned")
-                                .font(.caption2)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(.yellow.opacity(0.2), in: Capsule())
+                            Text("Learned")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
-                        Button {
-                            model.state.rules.removeAll { $0.id == rule.id }
-                        } label: {
-                            Image(systemName: "minus.circle")
-                        }
-                        .buttonStyle(.borderless)
                     }
+                    .padding(.vertical, 2)
+                    .tag(rule.id)
                 }
                 .onMove { from, to in model.state.rules.move(fromOffsets: from, toOffset: to) }
             }
-            HStack {
-                Text("New rule: names with")
+            .listStyle(.bordered(alternatesRowBackgrounds: true))
+            EditableListFooter(add: nil, remove: removeSelected, canRemove: selected != nil,
+                               note: "Drag to reorder.")
+            HStack(spacing: 6) {
+                Text("New rule: names containing")
                 TextField("word", text: $word)
-                    .frame(width: 120)
+                    .frame(width: 110)
                 Text("go to")
                 Picker("", selection: $bucketID) {
                     Text("Choose…").tag(UUID?.none)
                     ForEach(model.state.buckets) { Text($0.name).tag(UUID?.some($0.id)) }
                 }
                 .labelsHidden()
-                .frame(width: 150)
-                Button("Add") {
+                .frame(width: 140)
+                Button("Add Rule") {
                     if let id = bucketID {
                         model.addWordRule(word: word, bucketID: id)
                         word = ""
@@ -116,10 +149,15 @@ struct RulesSettings: View {
                 }
                 .disabled(word.trimmingCharacters(in: .whitespaces).isEmpty || bucketID == nil)
             }
-            Button("Show settings file in Finder") { model.revealStateFile() }
-                .buttonStyle(.link)
+            .padding(.top, 4)
         }
-        .padding()
+        .padding(20)
+    }
+
+    private func removeSelected() {
+        guard let id = selected else { return }
+        model.state.rules.removeAll { $0.id == id }
+        selected = nil
     }
 }
 
@@ -130,7 +168,7 @@ struct GeneralSettings: View {
         Form {
             Section("Automation") {
                 Toggle("Tidy automatically when new files arrive", isOn: $model.state.settings.autoRun)
-                Toggle("Send exact duplicates to the Trash when rules run", isOn: $model.state.settings.trashDuplicates)
+                Toggle("Move exact duplicates to the Trash when rules run", isOn: $model.state.settings.trashDuplicates)
             }
             Section("Weekly review") {
                 Picker("Review day", selection: $model.state.settings.reviewWeekday) {
@@ -138,27 +176,29 @@ struct GeneralSettings: View {
                         Text(Calendar.current.weekdaySymbols[day - 1]).tag(day)
                     }
                 }
-                Stepper("Reminder at \(model.state.settings.reviewHour):00",
-                        value: $model.state.settings.reviewHour, in: 0...23)
+                Picker("Reminder time", selection: $model.state.settings.reviewHour) {
+                    ForEach(0..<24, id: \.self) { hour in
+                        Text(String(format: "%02d:00", hour)).tag(hour)
+                    }
+                }
                 Toggle("Remind me with a notification", isOn: $model.state.settings.notifications)
             }
-            Section("Watched folders (your inbox)") {
+            Section("Inbox") {
                 ForEach(model.state.settings.watchedFolders, id: \.self) { path in
-                    HStack {
-                        Text(Paths.abbreviate(Paths.expand(path)))
-                        Spacer()
-                        Button {
+                    LabeledContent(Paths.abbreviate(Paths.expand(path))) {
+                        Button("Stop Watching") {
                             model.state.settings.watchedFolders.removeAll { $0 == path }
                             model.restartWatching()
                             model.refresh()
-                        } label: {
-                            Image(systemName: "minus.circle")
                         }
-                        .buttonStyle(.borderless)
+                        .controlSize(.small)
                     }
                 }
-                Button("Add folder…") { model.chooseWatchedFolder() }
+                Button("Watch Another Folder…") { model.chooseWatchedFolder() }
                 LabeledContent("To Decide folder", value: Paths.abbreviate(model.state.settings.toDecideURL))
+            }
+            Section {
+                Button("Show Settings File in Finder") { model.revealStateFile() }
             }
         }
         .formStyle(.grouped)
