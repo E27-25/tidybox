@@ -1,4 +1,5 @@
 import AppKit
+import Metal
 import SwiftUI
 import TidyCore
 
@@ -25,6 +26,8 @@ enum Screenshots {
         if let screen = NSScreen.main {
             print("Screen: \(screen.frame.size), visible \(screen.visibleFrame.size), scale \(screen.backingScaleFactor)")
         }
+        print("Reduce Transparency: \(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)")
+        print("GPU: \(MTLCreateSystemDefaultDevice()?.name ?? "none")")
         await useSystemWallpaperOnCI()
         let model = AppModel.shared
         await waitFor { !model.inbox.isEmpty }

@@ -59,8 +59,13 @@ jobs:
         timeout-minutes: 5
         run: |
           mkdir -p docs/screenshots
+          # CI Macs may ship with Reduce Transparency on, which hides all glass and blur.
+          echo "::warning::reduceTransparency before: $(defaults read com.apple.universalaccess reduceTransparency 2>&1)"
+          defaults write com.apple.universalaccess reduceTransparency -bool false 2>&1 || true
+          echo "::warning::reduceTransparency after: $(defaults read com.apple.universalaccess reduceTransparency 2>&1)"
           build/TidyBox.app/Contents/MacOS/TidyBox --screenshots "$PWD/docs/screenshots" -AppleShowScrollBars WhenScrolling 2>&1 | tee shots.log
           ls -la docs/screenshots
+          grep -E "Wallpaper|Desktop pictures|wallpaper|Transparency|GPU" shots.log | sed 's/^/::warning::/' || true
           grep -E "screencapture|Rendered|Screen:|fit on" shots.log | sed 's/^/::notice::/' || true
 
       - name: Commit screenshots
