@@ -31,9 +31,9 @@ enum Screenshots {
         let board = CGSize(width: 1000, height: 640)
         select(model, named: "Screenshot")
         await shoot(MainWindow().environmentObject(model), size: board, frame: .window,
-                    file: dir.appendingPathComponent("board.png"))
+                    file: dir.appendingPathComponent("board.png"), title: model.title)
         await shoot(MainWindow().environmentObject(model), size: board, frame: .window,
-                    file: dir.appendingPathComponent("board-dark.png"), dark: true)
+                    file: dir.appendingPathComponent("board-dark.png"), dark: true, title: model.title)
 
         await shoot(MenuPanel().environmentObject(model), size: CGSize(width: 290, height: 0),
                     frame: .panel(.menu, radius: 12), file: dir.appendingPathComponent("menubar.png"))
@@ -42,7 +42,7 @@ enum Screenshots {
         await waitFor { !model.toDecide.isEmpty }
         select(model, named: "old-resume")
         await shoot(MainWindow().environmentObject(model), size: CGSize(width: 1000, height: 560), frame: .window,
-                    file: dir.appendingPathComponent("review.png"))
+                    file: dir.appendingPathComponent("review.png"), title: model.title)
         model.finishReview()
 
         model.planRules()
@@ -52,11 +52,11 @@ enum Screenshots {
                     frame: .panel(.windowBackground, radius: 14), file: dir.appendingPathComponent("rule-preview.png"))
 
         await shoot(FoldersSettings().environmentObject(model), size: CGSize(width: 620, height: 420),
-                    frame: .window, file: dir.appendingPathComponent("settings-folders.png"))
+                    frame: .window, file: dir.appendingPathComponent("settings-folders.png"), title: "Folders")
         await shoot(RulesSettings().environmentObject(model), size: CGSize(width: 620, height: 460),
-                    frame: .window, file: dir.appendingPathComponent("settings-rules.png"))
+                    frame: .window, file: dir.appendingPathComponent("settings-rules.png"), title: "Rules")
         await shoot(GeneralSettings().environmentObject(model), size: CGSize(width: 620, height: 520),
-                    frame: .window, file: dir.appendingPathComponent("settings-general.png"))
+                    frame: .window, file: dir.appendingPathComponent("settings-general.png"), title: "General")
 
         print("Saved screenshots to \(dir.path)")
         exit(0)
@@ -77,7 +77,8 @@ enum Screenshots {
     }
 
     /// Shows `view` in a real window over the desktop and captures it.
-    private static func shoot<V: View>(_ view: V, size: CGSize, frame: Frame, file: URL, dark: Bool = false) async {
+    private static func shoot<V: View>(_ view: V, size: CGSize, frame: Frame, file: URL, dark: Bool = false,
+                                       title: String = "TidyBox") async {
         var contentSize = size
         if size.height == 0 {
             let probe = NSHostingView(rootView: view.frame(width: size.width))
@@ -93,6 +94,7 @@ enum Screenshots {
             window = NSWindow(contentViewController: hosting)
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.toolbarStyle = .unified
+            window.title = title
             window.setContentSize(contentSize)
         case .panel(let material, let radius):
             window = KeyableWindow(contentRect: NSRect(origin: .zero, size: contentSize),
