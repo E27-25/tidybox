@@ -9,6 +9,8 @@ import TidyCore
 struct MainWindow: View {
     @EnvironmentObject var model: AppModel
     @State private var showInspector = true
+    @AppStorage("translucentWindow") private var translucent = true
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         NavigationSplitView {
@@ -22,6 +24,13 @@ struct MainWindow: View {
                 }
                 .toolbar {
                     ToolbarItemGroup(placement: .primaryAction) {
+                        Button {
+                            QuickSortController.shared.show()
+                        } label: {
+                            Label("Quick Sort", systemImage: "rectangle.and.text.magnifyingglass")
+                        }
+                        .help("Quick Sort (\(HotKeyPreset.current.symbol) from any app)")
+
                         Button {
                             model.undo()
                         } label: {
@@ -47,10 +56,29 @@ struct MainWindow: View {
                     }
                 }
         }
+        .background {
+            if translucent && !reduceTransparency {
+                VisualEffectBackground()
+                    .ignoresSafeArea()
+            }
+        }
+        .environment(\.translucentWindow, translucent && !reduceTransparency)
         .sheet(isPresented: $model.showPreview) {
             PreviewSheet().environmentObject(model)
         }
         .onAppear { model.refresh() }
+    }
+}
+
+private struct TranslucentWindowKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True when the main window shows the blurred desktop behind its content.
+    var translucentWindow: Bool {
+        get { self[TranslucentWindowKey.self] }
+        set { self[TranslucentWindowKey.self] = newValue }
     }
 }
 
@@ -200,6 +228,7 @@ struct ReviewCard: View {
 
 struct FileListPane: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.translucentWindow) private var translucent
     @State private var search = ""
     @State private var sortOrder = [KeyPathComparator(\InboxItem.created, order: .reverse)]
     @State private var quickLook: URL?
@@ -282,7 +311,8 @@ struct FileListPane: View {
                     .draggable(item.url)
             }
         }
-        .tableStyle(.inset(alternatesRowBackgrounds: true))
+        .tableStyle(.inset(alternatesRowBackgrounds: !translucent))
+        .scrollContentBackground(translucent ? .hidden : .automatic)
         .contextMenu(forSelectionType: InboxItem.ID.self) { ids in
             menu(for: ids)
         } primaryAction: { ids in
@@ -442,7 +472,7 @@ struct StatusBar: View {
         HStack {
             Text("\(Format.items(items.count)), \(Format.size(items.reduce(0) { $0 + $1.size }))")
             Spacer()
-            Text("Drag to a folder or press 1–9  ·  Space to preview  ·  ⌫ to trash")
+            Text("⌘1–9 Move  ·  Space Quick Look  ·  ⌘⌫ Trash  ·  \(HotKeyPreset.current.symbol) Quick Sort")
         }
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -527,16 +557,19 @@ struct InspectorPane: View {
             InspectorHeader(title: "Move To")
             VStack(spacing: 0) {
                 ForEach(Array(model.destinations.enumerated()), id: \.element.id) { index, bucket in
-                    MoveRow(title: bucket.name, symbol: bucket.symbol, key: index < 9 ? "\(index + 1)" : nil) {
+                    MoveRow(title: bucket.name, symbol: bucket.symbol, key: index < 9 ? "⌘\(index + 1)" : nil,
+                            shortcut: index < 9 ? KeyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command) : nil) {
                         model.move(urls, to: bucket)
                     }
                 }
                 Divider()
                     .padding(.vertical, 4)
-                MoveRow(title: "To Decide", symbol: "questionmark.folder") {
+                MoveRow(title: "To Decide", symbol: "questionmark.folder", key: "⌘0",
+                        shortcut: KeyboardShortcut("0", modifiers: .command)) {
                     model.moveToDecide(urls)
                 }
-                MoveRow(title: "Trash", symbol: "trash", key: "⌫", destructive: true) {
+                MoveRow(title: "Trash", symbol: "trash", key: "⌘⌫",
+                        shortcut: KeyboardShortcut(.delete, modifiers: .command), destructive: true) {
                     model.trash(urls)
                 }
             }
@@ -624,6 +657,7 @@ struct MoveRow: View {
     let title: String
     let symbol: String
     var key: String?
+    var shortcut: KeyboardShortcut?
     var destructive = false
     let action: () -> Void
     @State private var hovering = false
@@ -649,6 +683,7 @@ struct MoveRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .keyboardShortcut(shortcut)
         .onHover { hovering = $0 }
     }
 }

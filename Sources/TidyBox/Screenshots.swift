@@ -25,7 +25,8 @@ enum Screenshots {
         if let screen = NSScreen.main {
             print("Screen: \(screen.frame.size), visible \(screen.visibleFrame.size), scale \(screen.backingScaleFactor)")
         }
-        let model = AppModel(demo: true)
+        await useSystemWallpaperOnCI()
+        let model = AppModel.shared
         await waitFor { !model.inbox.isEmpty }
 
         let board = CGSize(width: 1000, height: 640)
@@ -34,6 +35,9 @@ enum Screenshots {
                     file: dir.appendingPathComponent("board.png"), title: model.title)
         await shoot(MainWindow().environmentObject(model), size: board, frame: .window,
                     file: dir.appendingPathComponent("board-dark.png"), dark: true, title: model.title)
+
+        await shootQuickSort(model, over: board, file: dir.appendingPathComponent("quicksort.png"))
+        await shootQuickSort(model, over: board, file: dir.appendingPathComponent("quicksort-dark.png"), dark: true)
 
         await shoot(MenuPanel().environmentObject(model), size: CGSize(width: 290, height: 0),
                     frame: .panel(.menu, radius: 12), file: dir.appendingPathComponent("menubar.png"))
@@ -62,6 +66,28 @@ enum Screenshots {
         exit(0)
     }
 
+    /// CI Macs start with a plain desktop, which hides any translucency. On CI only
+    /// (never on your own Mac) use one of the built-in desktop pictures instead.
+    private static func useSystemWallpaperOnCI() async {
+        guard ProcessInfo.processInfo.environment["CI"] == "true", let screen = NSScreen.main else { return }
+        let dir = URL(fileURLWithPath: "/System/Library/Desktop Pictures", isDirectory: true)
+        let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        let pictures = files.filter { ["heic", "jpg", "jpeg", "png"].contains($0.pathExtension.lowercased()) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        print("Desktop pictures: \(pictures.map(\.lastPathComponent).prefix(20))")
+        let preferred = ["Tahoe", "Sequoia", "Sonoma", "Ventura"]
+        let pick = preferred.lazy.compactMap { name in pictures.first { $0.lastPathComponent.contains(name) } }.first
+            ?? pictures.first
+        guard let pick else { return }
+        do {
+            try NSWorkspace.shared.setDesktopImageURL(pick, for: screen, options: [:])
+            print("Wallpaper: \(pick.lastPathComponent)")
+        } catch {
+            print("Couldn't set wallpaper: \(error.localizedDescription)")
+        }
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+    }
+
     private static func select(_ model: AppModel, named prefix: String) {
         if let item = model.currentItems.first(where: { $0.name.hasPrefix(prefix) }) {
             model.selection = [item.id]
@@ -76,9 +102,39 @@ enum Screenshots {
         try? await Task.sleep(nanoseconds: 300_000_000)
     }
 
+    /// Opens the main window, then the Quick Sort overlay on top of it, and captures both.
+    private static func shootQuickSort(_ model: AppModel, over size: CGSize, file: URL, dark: Bool = false) async {
+        NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        model.section = .inbox(nil)
+        select(model, named: "Screenshot")
+        let backdrop = await present(MainWindow().environmentObject(model), size: size, frame: .window,
+                                     dark: dark, title: model.title)
+        let overlay = QuickSortController.shared
+        overlay.show(center: NSPoint(x: backdrop.frame.midX, y: backdrop.frame.midY - 10))
+        if let item = model.inbox.first(where: { $0.name.hasPrefix("Screenshot") }) {
+            overlay.state.selectedID = item.id
+        }
+        try? await Task.sleep(nanoseconds: 2_500_000_000)
+        if !captureScreen(backdrop.frame, on: backdrop.screen, to: file) {
+            renderOffscreen(backdrop, to: file)
+        }
+        overlay.close()
+        backdrop.orderOut(nil)
+        NSApp.appearance = nil
+    }
+
     /// Shows `view` in a real window over the desktop and captures it.
     private static func shoot<V: View>(_ view: V, size: CGSize, frame: Frame, file: URL, dark: Bool = false,
                                        title: String = "TidyBox") async {
+        let window = await present(view, size: size, frame: frame, dark: dark, title: title)
+        if !captureScreen(window.frame, on: window.screen, to: file) {
+            renderOffscreen(window, to: file)
+        }
+        window.orderOut(nil)
+    }
+
+    private static func present<V: View>(_ view: V, size: CGSize, frame: Frame, dark: Bool,
+                                         title: String) async -> NSWindow {
         var contentSize = size
         if size.height == 0 {
             let probe = NSHostingView(rootView: view.frame(width: size.width))
@@ -126,16 +182,11 @@ enum Screenshots {
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
         try? await Task.sleep(nanoseconds: 2_500_000_000)
-
-        if !captureScreen(window, to: file) {
-            renderOffscreen(window, to: file)
-        }
-        window.orderOut(nil)
+        return window
     }
 
-    private static func captureScreen(_ window: NSWindow, to file: URL) -> Bool {
-        guard let screen = window.screen ?? NSScreen.main else { return false }
-        let f = window.frame
+    private static func captureScreen(_ f: NSRect, on windowScreen: NSScreen?, to file: URL) -> Bool {
+        guard let screen = windowScreen ?? NSScreen.main else { return false }
         guard screen.frame.contains(f) else {
             print("Window \(f) does not fit on the screen; using offscreen rendering")
             return false

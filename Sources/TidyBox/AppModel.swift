@@ -4,6 +4,9 @@ import TidyCore
 
 @MainActor
 final class AppModel: ObservableObject {
+    /// The one model the app uses (the menu bar, the window and Quick Sort share it).
+    static let shared = AppModel()
+
     /// What the sidebar shows. `inbox(nil)` is every watched folder together.
     enum Section: Hashable {
         case inbox(String?)

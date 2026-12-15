@@ -163,9 +163,25 @@ struct RulesSettings: View {
 
 struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
+    @AppStorage(HotKeyPreset.storageKey) private var hotKey = HotKeyPreset.fallback.rawValue
+    @AppStorage("translucentWindow") private var translucent = true
+
+    private var preset: HotKeyPreset { HotKeyPreset(rawValue: hotKey) ?? .fallback }
 
     var body: some View {
         Form {
+            Section("Quick Sort") {
+                Picker("Shortcut", selection: $hotKey) {
+                    ForEach(HotKeyPreset.allCases) { Text($0.symbol).tag($0.rawValue) }
+                }
+                .onChange(of: hotKey) { _, _ in HotKeyCenter.shared.register(preset) }
+                if let note = preset.note {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Toggle("Translucent main window", isOn: $translucent)
+            }
             Section("Automation") {
                 Toggle("Tidy automatically when new files arrive", isOn: $model.state.settings.autoRun)
                 Toggle("Move exact duplicates to the Trash when rules run", isOn: $model.state.settings.trashDuplicates)

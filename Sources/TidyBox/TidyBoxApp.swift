@@ -5,7 +5,7 @@ import TidyCore
 @main
 struct TidyBoxApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @StateObject private var model = AppModel()
+    @StateObject private var model = AppModel.shared
 
     var body: some Scene {
         MenuBarExtra {
@@ -36,10 +36,16 @@ struct TidyBoxApp: App {
     }
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Live in the menu bar only, with no Dock icon (also when started with `swift run`).
         NSApp.setActivationPolicy(.accessory)
+        QuickSortController.shared.attach(AppModel.shared)
+        HotKeyCenter.shared.action = { QuickSortController.shared.toggle() }
+        if Screenshots.outputDirectory == nil {
+            HotKeyCenter.shared.register()
+        }
         if let dir = Screenshots.outputDirectory {
             Task { @MainActor in await Screenshots.run(to: dir) }
         }

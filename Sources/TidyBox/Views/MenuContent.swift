@@ -73,6 +73,12 @@ struct MenuPanel: View {
 
             VStack(spacing: 0) {
                 Button {
+                    QuickSortController.shared.show()
+                } label: {
+                    MenuRowLabel("Quick Sort", symbol: "rectangle.and.text.magnifyingglass",
+                                 shortcut: HotKeyPreset.current == .off ? nil : HotKeyPreset.current.symbol)
+                }
+                Button {
                     show()
                 } label: {
                     MenuRowLabel("Open TidyBox", symbol: "macwindow", shortcut: "⌘O")
