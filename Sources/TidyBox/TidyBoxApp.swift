@@ -24,7 +24,7 @@ struct TidyBoxApp: App {
         Window("TidyBox", id: "board") {
             BoardView()
                 .environmentObject(model)
-                .frame(minWidth: 900, minHeight: 560)
+                .frame(minWidth: 860, minHeight: 540)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1120, height: 720)

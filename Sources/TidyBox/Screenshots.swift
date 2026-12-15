@@ -20,9 +20,9 @@ enum Screenshots {
         let model = AppModel(demo: true)
         await waitFor { !model.inbox.isEmpty }
 
-        await shoot(BoardView().environmentObject(model), size: CGSize(width: 1120, height: 700),
+        await shoot(BoardView().environmentObject(model), size: CGSize(width: 1000, height: 690),
                     file: dir.appendingPathComponent("board.png"))
-        await shoot(BoardView().environmentObject(model), size: CGSize(width: 1120, height: 700),
+        await shoot(BoardView().environmentObject(model), size: CGSize(width: 1000, height: 690),
                     file: dir.appendingPathComponent("board-dark.png"), dark: true)
 
         await shoot(MenuPanel().environmentObject(model), size: CGSize(width: 340, height: 0),
@@ -30,7 +30,7 @@ enum Screenshots {
 
         model.startReview()
         await waitFor { !model.toDecide.isEmpty }
-        await shoot(BoardView().environmentObject(model), size: CGSize(width: 1120, height: 600),
+        await shoot(BoardView().environmentObject(model), size: CGSize(width: 1000, height: 600),
                     file: dir.appendingPathComponent("review.png"))
         model.mode = .inbox
 
@@ -72,8 +72,8 @@ enum Screenshots {
         let style: NSWindow.StyleMask = chrome
             ? [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             : [.borderless, .fullSizeContentView]
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: frameSize), styleMask: style,
-                              backing: .buffered, defer: false)
+        let window = KeyableWindow(contentRect: NSRect(origin: .zero, size: frameSize), styleMask: style,
+                                   backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
@@ -141,4 +141,10 @@ enum Screenshots {
         try? rep.representation(using: .png, properties: [:])?.write(to: file)
         print("Rendered \(file.lastPathComponent) offscreen")
     }
+}
+
+/// A borderless window that can still become key, so controls draw as active in screenshots.
+private final class KeyableWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
 }

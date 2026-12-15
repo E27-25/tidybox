@@ -39,7 +39,7 @@ struct BoardView: View {
                 }
                 HStack(alignment: .top, spacing: 16) {
                     inboxPanel
-                        .frame(minWidth: 330, idealWidth: 390, maxWidth: 440)
+                        .frame(minWidth: 320, idealWidth: 370, maxWidth: 430)
                     bucketPanel
                 }
             }
@@ -67,20 +67,17 @@ struct BoardView: View {
     private var header: some View {
         HStack(spacing: 12) {
             Color.clear.frame(width: 64, height: 1) // room for the window buttons
-            HStack(spacing: 8) {
-                Image(systemName: "tray.full.fill")
-                    .font(.title2)
-                    .foregroundStyle(Theme.brand)
-                Text("TidyBox")
-                    .font(.title2.weight(.semibold))
-            }
+            Image(systemName: "tray.full.fill")
+                .font(.title2)
+                .foregroundStyle(Theme.brand)
+                .help("TidyBox")
             modePicker
             StreakPill(weeks: model.streak)
             if model.reviewDue && model.mode == .inbox {
                 Button {
                     model.startReview()
                 } label: {
-                    Label("Review is due", systemImage: "calendar.badge.clock")
+                    Label("Review due", systemImage: "calendar.badge.clock")
                 }
                 .glassButton(prominent: true)
                 .tint(.orange)
@@ -108,10 +105,11 @@ struct BoardView: View {
             Button {
                 model.undo()
             } label: {
-                Label("Undo", systemImage: "arrow.uturn.backward")
+                Image(systemName: "arrow.uturn.backward")
             }
             .glassButton()
             .keyboardShortcut("z", modifiers: .command)
+            .help("Undo the last move (⌘Z)")
             Button {
                 model.refresh()
             } label: {
@@ -296,9 +294,9 @@ struct BoardView: View {
                 Text("Where does it go?")
                     .font(.title3.weight(.semibold))
                 Spacer()
-                StatPill(value: model.inbox.count, label: "in inbox", symbol: "tray")
+                StatPill(value: model.inbox.count, label: "inbox", symbol: "tray")
                 StatPill(value: model.toDecide.count, label: "to decide", symbol: "questionmark.folder")
-                StatPill(value: model.tidiedThisWeek, label: "tidied this week", symbol: "checkmark.circle")
+                StatPill(value: model.tidiedThisWeek, label: "this week", symbol: "checkmark.circle")
             }
             .padding(.horizontal, 4)
             ScrollView {
