@@ -9,7 +9,7 @@ struct TidyBoxApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent()
+            MenuPanel()
                 .environmentObject(model)
         } label: {
             Label {
@@ -19,13 +19,15 @@ struct TidyBoxApp: App {
             }
             .labelStyle(.titleAndIcon)
         }
+        .menuBarExtraStyle(.window)
 
         Window("TidyBox", id: "board") {
             BoardView()
                 .environmentObject(model)
-                .frame(minWidth: 820, minHeight: 520)
+                .frame(minWidth: 900, minHeight: 560)
         }
-        .defaultSize(width: 1080, height: 700)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1120, height: 720)
 
         Settings {
             SettingsView()

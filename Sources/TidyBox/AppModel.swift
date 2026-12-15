@@ -16,6 +16,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var inbox: [InboxItem] = []
     @Published private(set) var toDecide: [InboxItem] = []
     @Published private(set) var suggestions: [RuleSuggestion] = []
+    @Published private(set) var tidiedThisWeek = 0
     @Published var preview: [PlannedMove] = []
     @Published var showPreview = false
     @Published var isWorking = false
@@ -95,6 +96,30 @@ final class AppModel: ObservableObject {
         return "If \(when) → \(then)"
     }
 
+    func color(for destination: PlannedMove.Destination) -> Color {
+        switch destination {
+        case .trash:
+            return .red
+        case .folder(let url):
+            let path = url.standardizedFileURL.path
+            if let i = state.buckets.firstIndex(where: { $0.url.standardizedFileURL.path == path }) {
+                return Theme.bucketColor(i)
+            }
+            return path == state.settings.toDecideURL.standardizedFileURL.path ? .orange : .accentColor
+        }
+    }
+
+    func shortDestination(_ move: PlannedMove) -> String {
+        switch move.destination {
+        case .trash:
+            return "Trash"
+        case .folder(let url):
+            let path = url.standardizedFileURL.path
+            if let b = state.buckets.first(where: { $0.url.standardizedFileURL.path == path }) { return b.name }
+            return url.lastPathComponent
+        }
+    }
+
     func destinationText(_ move: PlannedMove) -> String {
         switch move.destination {
         case .trash: return "Trash"
@@ -117,6 +142,10 @@ final class AppModel: ObservableObject {
             self.inbox = result.0
             self.toDecide = result.1
             self.suggestions = self.state.learner.suggestions(existing: self.state.rules, buckets: self.state.buckets)
+            if let mover = self.mover {
+                let since = Date().addingTimeInterval(-7 * 86_400)
+                self.tidiedThisWeek = mover.journal.load().filter { $0.date >= since }.count
+            }
         }
     }
 
