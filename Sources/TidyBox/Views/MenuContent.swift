@@ -76,7 +76,7 @@ struct MenuPanel: View {
                     QuickSortController.shared.show()
                 } label: {
                     MenuRowLabel("Quick Sort", symbol: "rectangle.and.text.magnifyingglass",
-                                 shortcut: HotKeyPreset.current == .off ? nil : HotKeyPreset.current.symbol)
+                                 shortcut: HotKeyCenter.shared.symbol)
                 }
                 Button {
                     show()

@@ -163,11 +163,8 @@ struct RulesSettings: View {
 
 struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
-    @AppStorage(HotKeyPreset.storageKey) private var hotKey = HotKeyPreset.fallback.rawValue
     @AppStorage("translucentWindow") private var translucent = true
     @ObservedObject private var login = LoginItem.shared
-
-    private var preset: HotKeyPreset { HotKeyPreset(rawValue: hotKey) ?? .fallback }
 
     var body: some View {
         Form {
@@ -192,14 +189,8 @@ struct GeneralSettings: View {
                 Button("Show Welcome Window…") { SetupWindow.shared.show() }
             }
             Section("Quick Sort") {
-                Picker("Shortcut", selection: $hotKey) {
-                    ForEach(HotKeyPreset.allCases) { Text($0.symbol).tag($0.rawValue) }
-                }
-                .onChange(of: hotKey) { _, _ in HotKeyCenter.shared.register(preset) }
-                if let note = preset.note {
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                LabeledContent("Shortcut") {
+                    ShortcutRecorder()
                 }
                 Toggle("Translucent main window", isOn: $translucent)
             }

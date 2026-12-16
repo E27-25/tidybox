@@ -173,7 +173,7 @@ private struct WelcomePage: View {
                        subtitle: "Keep Downloads and Desktop tidy as a habit, a few files at a time.")
             VStack(alignment: .leading, spacing: 18) {
                 Feature(symbol: "rectangle.and.text.magnifyingglass", title: "Quick Sort from anywhere",
-                        detail: "Press \(HotKeyPreset.current == .off ? "the Quick Sort shortcut" : HotKeyPreset.current.symbol) in any app, pick a file and press a number to put it away.")
+                        detail: "Press \(HotKeyCenter.shared.symbol ?? "the Quick Sort shortcut") in any app, pick a file and press a number to put it away.")
                 Feature(symbol: "wand.and.stars", title: "Rules that ask first",
                         detail: "Every rule shows a preview. Nothing moves until you say so.")
                 Feature(symbol: "arrow.uturn.backward", title: "Everything can be undone",
@@ -355,9 +355,10 @@ private struct ReadyPage: View {
     }
 
     private var quickSortLine: String {
-        let preset = HotKeyPreset.current
-        if preset == .off { return "Open Quick Sort from the menu bar. These keys work there:" }
-        return "Press \(preset.symbol) in any app to open Quick Sort. Then:"
+        guard let symbol = HotKeyCenter.shared.symbol else {
+            return "Open Quick Sort from the menu bar. These keys work there:"
+        }
+        return "Press \(symbol) in any app to open Quick Sort. Then:"
     }
 
     private func shortcut(_ s: (String, String)) -> some View {

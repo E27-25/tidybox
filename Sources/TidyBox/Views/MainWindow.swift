@@ -29,7 +29,7 @@ struct MainWindow: View {
                         } label: {
                             Label("Quick Sort", systemImage: "rectangle.and.text.magnifyingglass")
                         }
-                        .help("Quick Sort (\(HotKeyPreset.current.symbol) from any app)")
+                        .help(HotKeyCenter.shared.symbol.map { "Quick Sort (\($0) from any app)" } ?? "Quick Sort")
 
                         Button {
                             model.undo()
@@ -472,7 +472,7 @@ struct StatusBar: View {
         HStack {
             Text("\(Format.items(items.count)), \(Format.size(items.reduce(0) { $0 + $1.size }))")
             Spacer()
-            Text("⌘1–9 Move  ·  Space Quick Look  ·  ⌘⌫ Trash  ·  \(HotKeyPreset.current.symbol) Quick Sort")
+            Text("⌘1–9 Move  ·  Space Quick Look  ·  ⌘⌫ Trash" + (HotKeyCenter.shared.symbol.map { "  ·  \($0) Quick Sort" } ?? ""))
         }
         .font(.caption)
         .foregroundStyle(.secondary)

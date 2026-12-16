@@ -282,3 +282,36 @@ final class AppStateTests: XCTestCase {
         XCTAssertFalse(state.managedFolderNames.contains("04 Archive"))
     }
 }
+
+final class ShortcutTests: XCTestCase {
+    func testSymbolOrderAndProblems() {
+        let s = Shortcut(keyCode: 40, key: "K", modifiers: [.command, .shift, .option, .control])
+        XCTAssertEqual(s.symbol, "⌃⌥⇧⌘K")
+        XCTAssertNil(s.problem)
+        XCTAssertEqual(Shortcut.optionSpace.symbol, "⌥Space")
+        XCTAssertNil(Shortcut.optionSpace.problem)
+
+        func space(_ m: Shortcut.Modifiers) -> Shortcut { Shortcut(keyCode: Shortcut.spaceKeyCode, key: "Space", modifiers: m) }
+        XCTAssertEqual(space(.control).problem, .inputSources)
+        XCTAssertEqual(space([.control, .option]).problem, .inputSources)
+        XCTAssertEqual(space(.command).problem, .spotlight)
+        XCTAssertEqual(space([.command, .option]).problem, .finderSearch)
+        XCTAssertEqual(space(.shift).problem, .needsModifier)
+        XCTAssertEqual(space([]).problem, .needsModifier)
+        XCTAssertTrue(Shortcut.Problem.inputSources.isBlocking)
+        XCTAssertFalse(Shortcut.Problem.spotlight.isBlocking)
+    }
+
+    func testStorageAndPresetMigration() {
+        XCTAssertEqual(Shortcut.decode(nil), .optionSpace, "never set gives the default")
+        XCTAssertNil(Shortcut.decode(Shortcut.encode(nil)), "empty means off")
+        XCTAssertEqual(Shortcut.decode(Data("garbage".utf8)), .optionSpace)
+        let k = Shortcut(keyCode: 40, key: "K", modifiers: [.command, .shift])
+        XCTAssertEqual(Shortcut.decode(Shortcut.encode(k)), k)
+
+        XCTAssertEqual(Shortcut.fromPreset("commandSpace")??.symbol, "⌘Space")
+        XCTAssertEqual(Shortcut.fromPreset("shiftCommandSpace")??.symbol, "⇧⌘Space")
+        XCTAssertEqual(Shortcut.fromPreset("off").map { $0 == nil }, true)
+        XCTAssertNil(Shortcut.fromPreset("unknown") as Shortcut??)
+    }
+}
