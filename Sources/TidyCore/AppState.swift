@@ -13,11 +13,14 @@ public struct TidySettings: Codable, Hashable, Sendable {
     public var reviewWeekday: Int
     public var reviewHour: Int
     public var notifications: Bool
+    /// Whether the welcome window has been finished (or skipped) once.
+    public var setupCompleted: Bool
 
     public init(watchedFolders: [String] = ["~/Downloads", "~/Desktop"],
                 toDecidePath: String = "~/Downloads/_To Decide",
                 autoRun: Bool = false, trashDuplicates: Bool = true,
-                reviewWeekday: Int = 6, reviewHour: Int = 17, notifications: Bool = true) {
+                reviewWeekday: Int = 6, reviewHour: Int = 17, notifications: Bool = true,
+                setupCompleted: Bool = false) {
         self.watchedFolders = watchedFolders
         self.toDecidePath = toDecidePath
         self.autoRun = autoRun
@@ -25,6 +28,7 @@ public struct TidySettings: Codable, Hashable, Sendable {
         self.reviewWeekday = reviewWeekday
         self.reviewHour = reviewHour
         self.notifications = notifications
+        self.setupCompleted = setupCompleted
     }
 
     public init(from decoder: Decoder) throws {
@@ -37,6 +41,7 @@ public struct TidySettings: Codable, Hashable, Sendable {
         reviewWeekday = try c.decodeIfPresent(Int.self, forKey: .reviewWeekday) ?? d.reviewWeekday
         reviewHour = try c.decodeIfPresent(Int.self, forKey: .reviewHour) ?? d.reviewHour
         notifications = try c.decodeIfPresent(Bool.self, forKey: .notifications) ?? d.notifications
+        setupCompleted = try c.decodeIfPresent(Bool.self, forKey: .setupCompleted) ?? d.setupCompleted
     }
 
     public var watchedURLs: [URL] { watchedFolders.map(Paths.expand) }

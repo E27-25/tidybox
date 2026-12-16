@@ -165,11 +165,32 @@ struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(HotKeyPreset.storageKey) private var hotKey = HotKeyPreset.fallback.rawValue
     @AppStorage("translucentWindow") private var translucent = true
+    @ObservedObject private var login = LoginItem.shared
 
     private var preset: HotKeyPreset { HotKeyPreset(rawValue: hotKey) ?? .fallback }
 
     var body: some View {
         Form {
+            Section("Startup") {
+                Toggle("Open TidyBox at login", isOn: Binding(get: { login.isEnabled }, set: { login.set($0) }))
+                    .disabled(!login.isAvailable)
+                if !login.isAvailable {
+                    Text("Available when TidyBox runs as an app (scripts/bundle.sh), not with swift run.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if login.needsApproval {
+                    LabeledContent("macOS is waiting for your approval.") {
+                        Button("Open Login Items…") { login.openSystemSettings() }
+                            .controlSize(.small)
+                    }
+                    .font(.caption)
+                } else if let error = login.lastError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+                Button("Show Welcome Window…") { SetupWindow.shared.show() }
+            }
             Section("Quick Sort") {
                 Picker("Shortcut", selection: $hotKey) {
                     ForEach(HotKeyPreset.allCases) { Text($0.symbol).tag($0.rawValue) }
@@ -218,5 +239,6 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { login.refresh() }
     }
 }

@@ -74,7 +74,8 @@ enum DemoData {
         let settings = TidySettings(watchedFolders: [downloads.path, desktop.path], toDecidePath: toDecide.path,
                                     autoRun: false, trashDuplicates: true,
                                     reviewWeekday: Calendar.current.component(.weekday, from: now),
-                                    reviewHour: 17, notifications: false)
+                                    reviewHour: 17, notifications: false,
+                                    setupCompleted: !CommandLine.arguments.contains("--setup"))
         var learner = DragLearner()
         for month in ["09", "10", "11"] {
             learner.record(name: "invoice-2026-\(month).pdf", bucketID: finance.id, date: now)

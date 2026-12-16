@@ -19,6 +19,8 @@ enum Screenshots {
         case window
         /// A borderless panel with rounded corners and a material behind it (menus, sheets).
         case panel(NSVisualEffectView.Material, radius: CGFloat)
+        /// The welcome window: a title bar that blends into the content.
+        case setup
     }
 
     static func run(to dir: URL) async {
@@ -64,6 +66,12 @@ enum Screenshots {
                     frame: .window, file: dir.appendingPathComponent("settings-rules.png"), title: "Rules")
         await shoot(GeneralSettings().environmentObject(model), size: CGSize(width: 620, height: 520),
                     frame: .window, file: dir.appendingPathComponent("settings-general.png"), title: "General")
+
+        for (page, name) in [(SetupView.Page.welcome, "setup-welcome"), (.folders, "setup-folders"),
+                             (.ready, "setup-ready")] {
+            await shoot(SetupView(model: model, page: page) {}, size: SetupWindow.size, frame: .setup,
+                        file: dir.appendingPathComponent("\(name).png"))
+        }
 
         print("Saved screenshots to \(dir.path)")
         exit(0)
@@ -155,6 +163,8 @@ enum Screenshots {
             window.toolbarStyle = .unified
             window.title = title
             window.setContentSize(contentSize)
+        case .setup:
+            window = SetupWindow.makeWindow(view)
         case .panel(let material, let radius):
             window = KeyableWindow(contentRect: NSRect(origin: .zero, size: contentSize),
                                    styleMask: [.borderless, .fullSizeContentView], backing: .buffered, defer: false)

@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotKeyCenter.shared.action = { QuickSortController.shared.toggle() }
         if Screenshots.outputDirectory == nil {
             HotKeyCenter.shared.register()
+            SetupWindow.shared.showIfNeeded(AppModel.shared)
         }
         if let dir = Screenshots.outputDirectory {
             Task { @MainActor in await Screenshots.run(to: dir) }

@@ -256,6 +256,7 @@ final class AppStateTests: XCTestCase {
         let state = try JSONDecoder().decode(AppState.self, from: Data(json.utf8))
         XCTAssertTrue(state.settings.autoRun)
         XCTAssertEqual(state.settings.reviewWeekday, 6)
+        XCTAssertFalse(state.settings.setupCompleted, "an older file has never seen the welcome window")
         XCTAssertEqual(state.buckets.count, AppState.defaults().buckets.count)
     }
 
@@ -265,6 +266,7 @@ final class AppStateTests: XCTestCase {
         var state = AppState.defaults()
         state.learner.record(name: "a.pdf", bucketID: state.buckets[0].id,
                              date: Date(timeIntervalSince1970: 1_800_000_000))
+        state.settings.setupCompleted = true
         try store.save(state)
         XCTAssertEqual(store.load(), state)
 
