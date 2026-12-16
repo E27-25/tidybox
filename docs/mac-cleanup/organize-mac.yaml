@@ -1,0 +1,168 @@
+# organize-mac.yaml: rules that keep Downloads and Desktop tidy
+# Uses organize-tool v3 (open source): https://github.com/tfeldmann/organize
+#
+#   Preview (changes nothing):  organize sim ~/Documents/Mac\ Cleanup/organize-mac.yaml
+#   Apply:                      organize run ~/Documents/Mac\ Cleanup/organize-mac.yaml
+#
+# Nothing here deletes anything permanently. "trash" sends to the macOS Trash,
+# where you can still restore it. Ages use the date the file was created on this
+# Mac (for a download: the day it was downloaded), so moving a file between
+# folders does not reset its age.
+#
+# To change a rule: edit it, run "organize sim" to preview, then "organize run".
+# To switch a rule off: add "enabled: false" under its name.
+
+# Shared settings (YAML anchors, reused by the rules below)
+skip_files: &skip_files
+  - ".*"              # hidden files
+  - "*.crdownload"    # Chrome download still in progress
+  - "*.download"      # Safari download still in progress
+  - "*.part"          # Firefox download still in progress
+  - "*.partial"
+  - "*.tmp"
+
+# The folders inside Downloads that these rules manage
+inbox_dirs: &inbox_dirs
+  - "Images"
+  - "Documents"
+  - "Archives"
+  - "Videos"
+  - "Audio"
+  - "Installers"
+  - "Other"
+  - "_To Decide"
+  - "_Trash review"
+  - "google-cloud-sdk"   # installed tool, leave it where it is
+
+inbox: &inbox
+  path:
+    - "~/Downloads"
+    - "~/Downloads/Images"
+    - "~/Downloads/Documents"
+    - "~/Downloads/Archives"
+    - "~/Downloads/Videos"
+    - "~/Downloads/Audio"
+    - "~/Downloads/Installers"
+    - "~/Downloads/Other"
+  max_depth: 0
+  exclude_files: *skip_files
+  ignore_errors: true
+
+rules:
+  # 1. Installers are only needed once
+  - name: "Installers (.dmg .pkg) older than 7 days go to the Trash"
+    locations: *inbox
+    filters:
+      - extension: [dmg, pkg, mpkg]
+      - created:
+          days: 7
+    actions:
+      - trash
+
+  # 2. The same file downloaded twice: keep the first one
+  - name: "Duplicate downloads go to the Trash (the oldest copy is kept)"
+    locations: *inbox
+    filters:
+      - duplicate:
+          detect_original_by: created
+    actions:
+      - trash
+
+  # 3. Anything left in Downloads for 30 days waits in _To Decide
+  - name: "Files in Downloads for 30+ days move to _To Decide"
+    locations: *inbox
+    filters:
+      - created:
+          days: 30
+    actions:
+      - move:
+          dest: "~/Downloads/_To Decide/"
+          on_conflict: rename_new
+
+  - name: "Folders in Downloads for 30+ days move to _To Decide"
+    targets: dirs
+    locations:
+      - path: "~/Downloads"
+        max_depth: 0
+        exclude_dirs: *inbox_dirs
+        ignore_errors: true
+    filters:
+      - created:
+          days: 30
+    actions:
+      - move:
+          dest: "~/Downloads/_To Decide/"
+          on_conflict: rename_new
+
+  # 4. New downloads are sorted by type
+  - name: "Sort downloads: Images"
+    locations: &top
+      - path: "~/Downloads"
+        max_depth: 0
+        exclude_files: *skip_files
+        ignore_errors: true
+    filters:
+      - extension: [jpg, jpeg, png, gif, heic, heif, webp, svg, bmp, tif, tiff, dng, ico, avif]
+    actions:
+      - move: { dest: "~/Downloads/Images/", on_conflict: rename_new }
+
+  - name: "Sort downloads: Documents"
+    locations: *top
+    filters:
+      - extension: [pdf, doc, docx, xls, xlsx, csv, ppt, pptx, key, pages, numbers, txt, md, rtf, odt, ods, odp, tex, bib, json, epub, ipynb, html, htm, xml, yaml, yml]
+    actions:
+      - move: { dest: "~/Downloads/Documents/", on_conflict: rename_new }
+
+  - name: "Sort downloads: Archives"
+    locations: *top
+    filters:
+      - extension: [zip, rar, 7z, tar, gz, tgz, bz2, xz]
+    actions:
+      - move: { dest: "~/Downloads/Archives/", on_conflict: rename_new }
+
+  - name: "Sort downloads: Videos"
+    locations: *top
+    filters:
+      - extension: [mp4, mov, mkv, avi, webm, m4v, wmv]
+    actions:
+      - move: { dest: "~/Downloads/Videos/", on_conflict: rename_new }
+
+  - name: "Sort downloads: Audio"
+    locations: *top
+    filters:
+      - extension: [mp3, wav, m4a, aac, flac, ogg, opus, aiff]
+    actions:
+      - move: { dest: "~/Downloads/Audio/", on_conflict: rename_new }
+
+  - name: "Sort downloads: Installers"
+    locations: *top
+    filters:
+      - extension: [dmg, pkg, mpkg, exe, msi, apk, iso]
+    actions:
+      - move: { dest: "~/Downloads/Installers/", on_conflict: rename_new }
+
+  - name: "Sort downloads: everything else"
+    locations: *top
+    actions:
+      - move: { dest: "~/Downloads/Other/", on_conflict: rename_new }
+
+  # 5. Desktop stays empty
+  - name: "Screenshots on the Desktop move to Pictures/Screenshots"
+    locations: &desktop
+      - path: "~/Desktop"
+        max_depth: 0
+        exclude_files: *skip_files
+        ignore_errors: true
+    filters:
+      - name:
+          startswith: ["Screenshot", "Screen Recording", "ภาพหน้าจอ", "การบันทึกหน้าจอ"]
+    actions:
+      - move: { dest: "~/Pictures/Screenshots/", on_conflict: rename_new }
+
+  - name: "Other files left on the Desktop for 3 days go to Downloads"
+    locations: *desktop
+    filters:
+      - lastmodified:
+          days: 3
+    actions:
+      - move: { dest: "~/Downloads/", on_conflict: rename_new }

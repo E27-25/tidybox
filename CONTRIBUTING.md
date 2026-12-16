@@ -12,7 +12,9 @@ swift test
 swift run TidyBox        # or scripts/bundle.sh && open build/TidyBox.app
 ```
 
-You can also open `Package.swift` in Xcode.
+You can also open `Package.swift` in Xcode. `swift run TidyBox --demo` uses sample files in a temporary folder.
+
+New maintainers and AI agents: read [CLAUDE.md](CLAUDE.md) and [docs/HANDOFF.md](docs/HANDOFF.md) first.
 
 ## Ground rules
 
@@ -25,7 +27,8 @@ You can also open `Package.swift` in Xcode.
 
 - One change per pull request, with a short description of what and why.
 - `swift build` and `swift test` must pass; CI runs both on macOS.
-- For UI changes, add a screenshot.
+- For UI changes, add a screenshot. CI regenerates `docs/screenshots/` from demo data on every push to `main`
+  (`TidyBox --screenshots <dir>`), so pull with `--rebase` before pushing.
 
 ## Ideas that would help
 

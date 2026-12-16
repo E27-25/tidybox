@@ -3,53 +3,110 @@
 **A menu bar app that keeps Downloads and Desktop from piling up again.**
 
 Most file organizers sort everything once and then stop. TidyBox is built around the habit instead:
-a board where clearing your inbox takes one drag per file, rules that handle the boring cases,
-a weekly ten-minute review with a streak to keep, and a learner that notices how you sort and
-offers to turn it into a rule.
+a keyboard-first **Quick Sort** overlay you can summon from any app, rules that handle the boring cases
+(always with a preview and an undo), a weekly ten-minute review with a streak to keep, and a learner that
+notices how you sort and offers to turn it into a rule.
 
-Free and open source (MIT). macOS 14 Sonoma or later. [ภาษาไทย](README.th.md)
+Free and open source (MIT). macOS 14 Sonoma or later; Liquid Glass on macOS 26 Tahoe. [ภาษาไทย](README.th.md)
 
-## What it does
+> **Status: pre-release.** Everything builds and the core logic is unit tested on every push, and the screenshots
+> below are captured from the real app on CI. It has not had much hands-on use yet, so expect rough edges.
 
-- **Inbox board.** Everything at the top level of your watched folders (Downloads and Desktop by default) shows up as a list. Drag a file onto a destination folder, or select it and press **1–9**. **Space** previews with Quick Look, **Delete** sends it to the Trash, **⌘Z** undoes.
-- **Drop from Finder too.** The destination tiles accept files dragged straight from Finder.
-- **Rules with a preview.** *Run rules* shows exactly what would move and where, with a checkbox per file. Nothing moves until you press Apply. Built-in rules: installers older than 7 days go to the Trash, screenshots leave the Desktop, anything waiting 30 days goes to *To Decide*. Exact duplicates can go to the Trash too (the oldest copy stays).
-- **Undo everything.** Every move is written to a journal. Undo puts the last batch back, even after a restart. TidyBox never deletes: "Trash" means the macOS Trash, where *Put Back* still works.
-- **Weekly review and streak.** Pick a day (Friday by default) and get a reminder. The review shows what's in *To Decide*; clear it, press *Finish review*, keep the streak. The menu bar icon changes when a review is due.
-- **Learns from your drags.** Put three files with "invoice" in their name into the same folder and TidyBox asks whether to make that a rule. Say no and it won't ask again.
-- **Optional autopilot.** Turn on *Tidy automatically* and rules run when new files arrive and once an hour, with an Undo in the toast.
+![Quick Sort over the main window](docs/screenshots/quicksort.png)
+
+## Quick Sort: press ⌥Space anywhere
+
+A Spotlight-style glass panel with your waiting files, a preview, and every destination with its shortcut.
+Sort a whole Downloads folder without touching the mouse; after each move the next file is selected.
+
+| Key | Action |
+|---|---|
+| type | filter by name |
+| ↑ ↓ | select a file |
+| ⏎ | do what the matching rule suggests |
+| ⌘1 … ⌘9 | move to destination 1–9 |
+| ⌘0 | move to *To Decide* |
+| ⌘⌫ | move to the Trash |
+| ⌘Z | undo the last move |
+| ⌘Y | Quick Look |
+| ⌘O / ⌘R | open / show in Finder |
+| ⇥ | switch between Inbox and To Decide |
+| esc | clear the search, then close |
+
+The shortcut can be changed in Settings (⌥Space, ⌘Space, ⇧⌘Space, ⌥⌘Space, ⌃⌥Space or off).
+⌘Space belongs to Spotlight until you turn that off in System Settings › Keyboard › Keyboard Shortcuts.
+
+## The main window
+
+![Main window](docs/screenshots/board.png)
+
+- **Sidebar like Finder.** *Inbox* (all watched folders, or one at a time), *To Decide*, and your destination folders.
+  Drag files from the list, from Quick Sort or straight from Finder onto a folder or the Trash.
+- **A real file list.** Sortable columns, multi-select, right-click menu, Space for Quick Look, ⌘1–9 to move,
+  ⌘⌫ (or ⌫) to trash.
+- **Inspector.** A Quick Look thumbnail, what your rules suggest for the selected file with a one-click button,
+  and a *Move To* list with every shortcut.
+- **Translucent by default.** The desktop shows through, blurred. It turns off in Settings and follows the
+  system's *Reduce transparency*.
+
+| Dark mode | Menu bar |
+|---|---|
+| ![Dark mode](docs/screenshots/board-dark.png) | ![Menu bar panel](docs/screenshots/menubar.png) |
+
+## Rules, undo and the weekly review
+
+- **Rules with a preview.** *Run Rules* lists exactly what would move where, with a checkbox per file.
+  Nothing moves until you confirm. Built in: installers older than 7 days go to the Trash, screenshots leave the
+  Desktop, anything waiting 30 days goes to *To Decide*. Exact duplicates can go to the Trash too (the oldest copy stays).
+- **Undo everything.** Every move is written to a journal, so ⌘Z works even after a restart.
+  TidyBox never deletes: "Trash" means the macOS Trash, where *Put Back* still works.
+- **Weekly review and streak.** Pick a day (Friday by default) and get a reminder. Clear *To Decide*,
+  press *Finish Review*, keep the streak.
+- **Learns from you.** Put three files with "invoice" in their name into the same folder and TidyBox offers to
+  make that a rule. Say no and it won't ask again.
+- **Optional autopilot.** Turn on *Tidy automatically* and rules run when new files arrive and once an hour.
+
+![Rule preview](docs/screenshots/rule-preview.png)
 
 ## Install
 
-### Build from source (recommended for now)
+### Download
 
-Needs Xcode 15 or later (or the Swift 5.9+ toolchain) on macOS 14+.
+Every CI run uploads `TidyBox.zip` as an artifact, and tagged releases attach it on the
+[Releases](https://github.com/E27-25/tidybox/releases) page. The app is ad-hoc signed, not notarized,
+so the first time macOS refuses to open it: right-click the app, choose **Open**, then **Open** again.
+
+### Build from source
+
+Needs Xcode 15 or later (Xcode 26 for Liquid Glass) on macOS 14+.
 
 ```bash
 git clone https://github.com/E27-25/tidybox.git
 cd tidybox
-scripts/bundle.sh          # builds build/TidyBox.app
+scripts/bundle.sh          # builds build/TidyBox.app and build/TidyBox.zip
 open build/TidyBox.app
 ```
 
-Move `build/TidyBox.app` to `/Applications` to keep it. For quick hacking, `swift run TidyBox` also works (no notifications without the app bundle).
-
-### Download
-
-Each tagged release has a `TidyBox.zip` on the [Releases](https://github.com/E27-25/tidybox/releases) page, and every CI run uploads one as an artifact. The app is ad-hoc signed, not notarized, so the first time macOS will refuse to open it: right-click the app, choose **Open**, then **Open** again.
+Move `build/TidyBox.app` to `/Applications` to keep it. For quick hacking, `swift run TidyBox --demo` starts it
+with sample files in a temporary folder, so nothing of yours is touched.
 
 ### Permissions
 
-On first use macOS asks whether TidyBox may access Downloads, Desktop and Documents. TidyBox only reads the top level of the folders you watch and only moves files you (or your rules) send somewhere.
+macOS asks whether TidyBox may access Downloads, Desktop and Documents. TidyBox only reads the top level of the
+folders you watch and only moves files you (or your rules) send somewhere. The global shortcut uses the Carbon
+hot key API, so no Accessibility permission is needed.
 
 ## How it is organized
 
 ```
 Sources/TidyCore     Pure logic, no UI: scanner, rule engine, mover + undo journal,
                      duplicate finder, drag learner, weekly review tracker, settings store
-Sources/TidyBox      The SwiftUI app: menu bar extra, board window, rule preview, settings
+Sources/TidyBox      The SwiftUI app: menu bar panel, main window, Quick Sort overlay,
+                     global hot key, rule preview, settings, demo data, screenshot harness
 Tests/TidyCoreTests  Unit tests for everything in TidyCore
 scripts/bundle.sh    Wraps the binary into TidyBox.app with an Info.plist and signs it ad hoc
+docs/screenshots     Captured by CI from the real app (TidyBox --screenshots <dir>)
+docs/mac-cleanup     The one-off cleanup scripts and organize-tool rules this project grew out of
 ```
 
 Settings, rules and learned patterns live in `~/Library/Application Support/TidyBox/state.json`.
@@ -70,19 +127,22 @@ A rule is a list of conditions (all must hold) and an action. The first enabled 
 | `isFolder` | true / false |
 
 Actions: move to a destination folder, move to a path, or move to the Trash.
-You can add simple rules in Settings → Rules, accept learned ones from the board, or edit `state.json` for anything fancier.
+Add simple rules in Settings › Rules, accept learned ones from the suggestion bar, or edit `state.json` for anything fancier.
 
 ## Roadmap
 
-- Rule editor with all conditions in the UI
+- Launch at login, and a recorder for any custom shortcut
+- First-run setup: pick folders, learn the shortcuts
+- Rule editor with every condition in the UI
 - Optional on-device suggestions (Apple Intelligence / Ollama) for where a file should go
-- Per-folder stats: what piles up where, and how fast
-- Shortcuts actions ("Run TidyBox rules") for people who automate with Shortcuts
+- Shortcuts actions ("Run TidyBox rules")
+- Thai localization
 - Signed and notarized builds, Homebrew cask
 
 ## Contributing
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Agents and new maintainers: start with [CLAUDE.md](CLAUDE.md) and [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## License
 
