@@ -9,8 +9,6 @@ import TidyCore
 struct MainWindow: View {
     @EnvironmentObject var model: AppModel
     @State private var showInspector = true
-    @AppStorage("translucentWindow") private var translucent = true
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         NavigationSplitView {
@@ -20,7 +18,7 @@ struct MainWindow: View {
             FileListPane()
                 .inspector(isPresented: $showInspector) {
                     InspectorPane()
-                        .inspectorColumnWidth(min: 240, ideal: 250, max: 360)
+                        .inspectorColumnWidth(min: 230, ideal: 240, max: 360)
                 }
                 .toolbar {
                     ToolbarItemGroup(placement: .primaryAction) {
@@ -56,29 +54,10 @@ struct MainWindow: View {
                     }
                 }
         }
-        .background {
-            if translucent && !reduceTransparency {
-                VisualEffectBackground()
-                    .ignoresSafeArea()
-            }
-        }
-        .environment(\.translucentWindow, translucent && !reduceTransparency)
         .sheet(isPresented: $model.showPreview) {
             PreviewSheet().environmentObject(model)
         }
         .onAppear { model.refresh() }
-    }
-}
-
-private struct TranslucentWindowKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    /// True when the main window shows the blurred desktop behind its content.
-    var translucentWindow: Bool {
-        get { self[TranslucentWindowKey.self] }
-        set { self[TranslucentWindowKey.self] = newValue }
     }
 }
 
@@ -228,7 +207,6 @@ struct ReviewCard: View {
 
 struct FileListPane: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.translucentWindow) private var translucent
     @State private var search = ""
     @State private var sortOrder = [KeyPathComparator(\InboxItem.created, order: .reverse)]
     @State private var quickLook: URL?
@@ -285,34 +263,33 @@ struct FileListPane: View {
                         .truncationMode(.middle)
                 }
             }
-            .width(min: 150, ideal: 210)
+            .width(min: 160, ideal: 230)
 
             TableColumn("Date Added", value: \.created) { item in
                 Text(Format.added(item.created))
                     .foregroundStyle(.secondary)
             }
-            .width(min: 90, ideal: 125)
+            .width(min: 100, ideal: 140)
 
             TableColumn("Size", value: \.size) { item in
                 Text(Format.size(item.size))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-            .width(min: 52, ideal: 62)
+            .width(min: 56, ideal: 64)
 
             TableColumn("Kind", value: \.kindDescription) { item in
                 Text(item.kindDescription)
                     .foregroundStyle(.secondary)
             }
-            .width(min: 70, ideal: 100)
+            .width(min: 80, ideal: 108)
         } rows: {
             ForEach(visibleItems) { item in
                 TableRow(item)
                     .draggable(item.url)
             }
         }
-        .tableStyle(.inset(alternatesRowBackgrounds: !translucent))
-        .scrollContentBackground(translucent ? .hidden : .automatic)
+        .tableStyle(.inset(alternatesRowBackgrounds: true))
         .contextMenu(forSelectionType: InboxItem.ID.self) { ids in
             menu(for: ids)
         } primaryAction: { ids in

@@ -1,5 +1,7 @@
 # TidyBox
 
+<img src="docs/icon.png" width="128" alt="TidyBox icon">
+
 **A menu bar app that keeps Downloads and Desktop from piling up again.**
 
 Most file organizers sort everything once and then stop. TidyBox is built around the habit instead:
@@ -47,8 +49,8 @@ Record any shortcut you like in Settings › General (click the field, press the
   ⌘⌫ (or ⌫) to trash.
 - **Inspector.** A Quick Look thumbnail, what your rules suggest for the selected file with a one-click button,
   and a *Move To* list with every shortcut.
-- **Translucent by default.** The desktop shows through, blurred. It turns off in Settings and follows the
-  system's *Reduce transparency*.
+- **Looks like Finder on macOS 26.** Liquid Glass sidebar and toolbar, a solid, easy-to-read file list;
+  Quick Sort floats on real Liquid Glass.
 
 | Dark mode | Menu bar |
 |---|---|

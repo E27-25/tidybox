@@ -27,7 +27,8 @@ Written 17 December 2026. Read `CLAUDE.md` first for the short rules.
 | Platform | Native SwiftUI menu bar app (`MenuBarExtra`), Swift package, macOS 14+ |
 | v1 features | Inbox board with drag and drop · rules + undo · weekly review + streak · learns from drags |
 | Name | TidyBox (repo `tidybox`) |
-| Look | Native and professional (Finder/Mail structure, one accent colour). Liquid Glass on floating surfaces. The earlier colourful "aurora" design was rejected. |
+| App icon | `Resources/AppIcon.icns`, drawn by `scripts/make-icon.py` (blue squircle, inbox tray with documents); `docs/icon.png` for the README |
+| Look | Native and professional (Finder/Mail structure, one accent colour). Liquid Glass on floating surfaces (Quick Sort, toasts, sidebar/toolbar via the system); content areas solid like Finder on Tahoe. The earlier colourful "aurora" design was rejected. |
 | Main interaction | **Quick Sort** overlay on a global shortcut, keyboard-first |
 | Default shortcut | **⌥Space**. ⌘Space is Spotlight's; ⌃Space switches Thai/English input, so it's deliberately not offered. |
 | Safety | Never delete permanently. Trash = macOS Trash. Every move is journaled and undoable. Rules always preview first. |
@@ -69,8 +70,8 @@ Written 17 December 2026. Read `CLAUDE.md` first for the short rules.
   - inspector: Quick Look thumbnail, Suggested card with one-click move, Move To list
     (buttons carry ⌘1–9, ⌘0, ⌘⌫ shortcuts), Information grid, Open / Show in Finder;
   - toolbar: Quick Sort, Undo, Run Rules, inspector toggle, search;
-  - translucent background (behind-window blur), switchable in Settings (`translucentWindow`), off when the
-    system's Reduce Transparency is on.
+  - Finder-on-Tahoe look (owner's choice, 17 Dec 2026): glass sidebar/toolbar from the system, solid table and
+    inspector. The old "translucent main window" setting (wallpaper blur behind everything) was removed.
 - **Rule preview sheet** (`PreviewSheet.swift`): table with checkboxes, rule reason, destination; Cancel / Move N Items.
 - **Settings** (`SettingsView.swift`): Folders (bordered list, rename inline, reorder, +/−), Rules (enable, reorder,
   remove, add a "name contains → folder" rule), General (Quick Sort shortcut, translucency, autopilot, duplicates,

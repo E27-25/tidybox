@@ -80,20 +80,3 @@ extension View {
             .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
     }
 }
-
-/// Blurs whatever is behind the window (the desktop or other windows).
-struct VisualEffectBackground: NSViewRepresentable {
-    var material: NSVisualEffectView.Material = .underWindowBackground
-
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = material
-        view.blendingMode = .behindWindow
-        view.state = .active
-        return view
-    }
-
-    func updateNSView(_ view: NSVisualEffectView, context: Context) {
-        view.material = material
-    }
-}

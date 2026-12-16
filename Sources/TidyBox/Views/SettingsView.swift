@@ -198,7 +198,6 @@ struct RulesSettings: View {
 
 struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
-    @AppStorage("translucentWindow") private var translucent = true
     @ObservedObject private var login = LoginItem.shared
 
     var body: some View {
@@ -227,7 +226,6 @@ struct GeneralSettings: View {
                 LabeledContent("Shortcut") {
                     ShortcutRecorder()
                 }
-                Toggle("Translucent main window", isOn: $translucent)
             }
             Section("Automation") {
                 Toggle("Tidy automatically when new files arrive", isOn: $model.state.settings.autoRun)
