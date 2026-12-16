@@ -33,8 +33,9 @@ Sort a whole Downloads folder without touching the mouse; after each move the ne
 | ⇥ | switch between Inbox and To Decide |
 | esc | clear the search, then close |
 
-The shortcut can be changed in Settings (⌥Space, ⌘Space, ⇧⌘Space, ⌥⌘Space, ⌃⌥Space or off).
-⌘Space belongs to Spotlight until you turn that off in System Settings › Keyboard › Keyboard Shortcuts.
+Record any shortcut you like in Settings › General (click the field, press the keys; ⌫ turns it off).
+⌘Space belongs to Spotlight until you turn that off in System Settings › Keyboard › Keyboard Shortcuts;
+⌃Space and ⌃⌥Space are refused because they switch keyboard languages.
 
 ## The main window
 
@@ -65,6 +66,8 @@ The shortcut can be changed in Settings (⌥Space, ⌘Space, ⇧⌘Space, ⌥⌘
 - **Learns from you.** Put three files with "invoice" in their name into the same folder and TidyBox offers to
   make that a rule. Say no and it won't ask again.
 - **Optional autopilot.** Turn on *Tidy automatically* and rules run when new files arrive and once an hour.
+- **Welcome window and open at login.** The first launch walks through folders and shortcuts and turns on
+  *Open TidyBox at login* (Settings › General › Startup to change it).
 
 ![Rule preview](docs/screenshots/rule-preview.png)
 
@@ -127,13 +130,14 @@ A rule is a list of conditions (all must hold) and an action. The first enabled 
 | `isFolder` | true / false |
 
 Actions: move to a destination folder, move to a path, or move to the Trash.
-Add simple rules in Settings › Rules, accept learned ones from the suggestion bar, or edit `state.json` for anything fancier.
+Create and edit rules in Settings › Rules (+ for a new one, double-click to edit). The editor covers every
+condition and action and shows how many files in your Inbox the rule would pick up right now.
+Learned rules come from the suggestion bar.
+
+![Rule editor](docs/screenshots/rule-editor.png)
 
 ## Roadmap
 
-- Launch at login, and a recorder for any custom shortcut
-- First-run setup: pick folders, learn the shortcuts
-- Rule editor with every condition in the UI
 - Optional on-device suggestions (Apple Intelligence / Ollama) for where a file should go
 - Shortcuts actions ("Run TidyBox rules")
 - Thai localization

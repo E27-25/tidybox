@@ -46,9 +46,20 @@ Written 17 December 2026. Read `CLAUDE.md` first for the short rules.
   ↑↓ select · ⏎ accept suggestion · ⌘⏎ open · ⌘1–9 destinations · ⌘0 To Decide · ⌘⌫ Trash · ⌘Z undo ·
   ⌘Y Quick Look · ⌘O open · ⌘R reveal · ⌘W close · ⇥ switch scope · esc clear search, then close.
   Closes when it loses key (except while Quick Look is open). After each move the next file is selected.
-- **Global shortcut** (`HotKey.swift`): Carbon `RegisterEventHotKey` (no Accessibility permission). Presets:
-  ⌥Space (default), ⌘Space, ⇧⌘Space, ⌥⌘Space, ⌃⌥Space, Off. Stored in `UserDefaults` key `quickSortHotKey`.
-  Not registered in `--screenshots` mode.
+- **Global shortcut** (`HotKey.swift`, `TidyCore/Shortcut.swift`): Carbon `RegisterEventHotKey` (no Accessibility
+  permission). Any shortcut can be recorded in Settings › General (`ShortcutRecorder`: esc cancels, ⌫ turns it off,
+  Reset → ⌥Space). ⌃Space / ⌃⌥Space are refused (input sources); ⌘Space and ⌥⌘Space get a warning. Stored as JSON in
+  `UserDefaults` key `quickSortShortcut` (empty data = off); the old preset key `quickSortHotKey` is migrated once.
+  A failed registration shows "Another app is using this shortcut". Not registered in `--screenshots` mode.
+- **Welcome window** (`Views/SetupView.swift`, `SetupWindow`): shown on launch while `settings.setupCompleted` is
+  false. Three pages: features, watched + destination folders, shortcuts + *Open at login* (on by default) +
+  "save screenshots to ~/Pictures/Screenshots" (writes `com.apple.screencapture location` only when clicked).
+  Closing it counts as done. Reopen from Settings › General › Show Welcome Window…. `--demo --setup` shows it.
+- **Open at login** (`LoginItem.swift`): `SMAppService.mainApp`; only for the bundled .app; Settings shows a
+  *Open Login Items…* button when macOS needs approval. Demo mode only pretends.
+- **Rule editor** (`Views/RuleEditor.swift`, `TidyCore/RuleEditing.swift`): Mail-style sheet with one row per
+  condition (every `Condition` case), the action (a destination, another folder, or the Trash), a live count of
+  matching Inbox items, and validation (`Rule.problem`). Opened from Settings › Rules (+, double-click, Edit…).
 - **Main window** (`Views/MainWindow.swift`): `NavigationSplitView` with
   - sidebar: Inbox (All Items + each watched folder, with counts), Review (To Decide), Folders (destinations,
     drop targets, context menu), Trash (drop target), Add Folder…, and a weekly-review card at the bottom;
@@ -108,6 +119,10 @@ Written 17 December 2026. Read `CLAUDE.md` first for the short rules.
 6. Notifications (need the bundled app, not `swift run`).
 7. Changing the shortcut in Settings re-registers it; ⌘Space when Spotlight's shortcut is off.
 8. Undo after relaunch; duplicates going to Trash with *Put Back* working.
+9. Welcome window on a fresh state file; *Open at login* actually registering (and the approval prompt);
+   the screenshot-location button.
+10. Shortcut recorder: recording while the old shortcut is active, conflicts, a Thai keyboard layout.
+11. Rule editor: pickers, Other Folder…, saving, the live match count.
 
 ## 5. Waiting on the owner
 
@@ -124,11 +139,8 @@ Written 17 December 2026. Read `CLAUDE.md` first for the short rules.
 1. **Hands-on smoke test** with the owner (or yourself if you run on his Mac): install the CI artifact or
    `scripts/bundle.sh`, go through the list in §4, fix what breaks. Start in `--demo` mode, then real folders.
 2. Ask about **v0.1.0** once the smoke test passes.
-3. **Launch at login** toggle (`SMAppService.mainApp`), on by default after first run.
-4. **First-run setup**: choose watched folders and destinations, show the shortcuts, offer to point macOS
-   screenshots at `~/Pictures/Screenshots` (⇧⌘5 › Options).
-5. **Custom shortcut recorder** instead of presets.
-6. **Rule editor** for every condition (`Condition` enum) and action.
+3. ~~Launch at login~~, ~~first-run setup~~, ~~custom shortcut recorder~~, ~~rule editor~~: built
+   17 Dec 2026, verified on CI only (see §4 items 9–11).
 7. **Thai localization** (String Catalog) — the owner is Thai.
 8. Notarized builds + Homebrew cask (needs an Apple Developer account: ask first).
 9. Ideas parked: on-device suggestions (Apple Intelligence / Ollama), Shortcuts actions, per-folder stats.

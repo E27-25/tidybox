@@ -32,7 +32,7 @@ learner that turns repeated drags into rule suggestions. The owner is **Watin Pr
 
 ```bash
 swift build                      # debug build
-swift test                       # 18 unit tests for TidyCore
+swift test                       # unit tests for TidyCore
 swift run TidyBox --demo         # run with sample files in a temp folder (touches nothing real)
 scripts/bundle.sh                # build/TidyBox.app + build/TidyBox.zip (ad-hoc signed)
 build/TidyBox.app/Contents/MacOS/TidyBox --screenshots /tmp/shots   # demo screenshots, then quits
