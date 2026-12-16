@@ -72,8 +72,9 @@ enum Screenshots {
         await shoot(GeneralSettings().environmentObject(model), size: CGSize(width: 620, height: 520),
                     frame: .window, file: dir.appendingPathComponent("settings-general.png"), title: "General")
 
-        for (page, name) in [(SetupView.Page.welcome, "setup-welcome"), (.folders, "setup-folders"),
-                             (.ready, "setup-ready")] {
+        let setupPages: [(SetupView.Page, String)] = [(.welcome, "setup-welcome"), (.folders, "setup-folders"),
+                                                       (.ready, "setup-ready")]
+        for (page, name) in setupPages {
             await shoot(SetupView(model: model, page: page) {}, size: SetupWindow.size, frame: .setup,
                         file: dir.appendingPathComponent("\(name).png"))
         }

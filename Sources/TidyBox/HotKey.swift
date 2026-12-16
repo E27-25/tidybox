@@ -142,11 +142,11 @@ struct ShortcutRecorder: View {
                 Button(action: toggleRecording) {
                     Text(label)
                         .font(.body.monospaced())
-                        .foregroundStyle(recording || center.shortcut == nil ? .secondary : .primary)
+                        .foregroundStyle(recording || center.shortcut == nil ? Color.secondary : Color.primary)
                         .frame(minWidth: 110)
                 }
                 .help(recording ? "Press the new shortcut. esc cancels, ⌫ turns it off." : "Click to record a new shortcut")
-                if center.shortcut != .optionSpace && !recording {
+                if center.shortcut != Shortcut.optionSpace && !recording {
                     Button("Reset") { center.set(.optionSpace) }
                         .help("Go back to ⌥Space")
                 }
