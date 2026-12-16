@@ -68,8 +68,6 @@ struct RuleEditor: View {
 
             preview
 
-            Spacer(minLength: 0)
-
             HStack {
                 if let problem = edited.problem {
                     Label(problem, systemImage: "exclamationmark.circle")
@@ -85,8 +83,8 @@ struct RuleEditor: View {
             }
         }
         .padding(20)
+        .padding(.top, 2)
         .frame(width: 640)
-        .frame(minHeight: 400)
         .onAppear {
             if rows.isEmpty { insert(after: nil) }
         }
@@ -170,7 +168,7 @@ struct ConditionRow: View {
                 ForEach(Condition.Field.allCases) { Text($0.title).tag($0) }
             }
             .labelsHidden()
-            .frame(width: 170)
+            .frame(width: 160)
 
             value
                 .frame(maxWidth: .infinity, alignment: .leading)

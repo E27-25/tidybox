@@ -14,7 +14,7 @@ extension Condition {
             case .kind: return "Kind"
             case .fileExtension: return "File extension"
             case .nameContains: return "Name contains"
-            case .nameMatches: return "Name matches pattern"
+            case .nameMatches: return "Name pattern"
             case .age: return "Waiting for"
             case .folder: return "Location"
             case .itemType: return "Item is"

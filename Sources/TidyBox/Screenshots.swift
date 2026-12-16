@@ -66,7 +66,7 @@ enum Screenshots {
                     frame: .window, file: dir.appendingPathComponent("settings-rules.png"), title: "Rules")
         if let rule = model.state.rules.first(where: { $0.name.hasPrefix("Screenshots") }) {
             await shoot(RuleEditor(rule: rule, title: "Edit Rule", save: { _ in }, cancel: {}).environmentObject(model),
-                        size: CGSize(width: 640, height: 420), frame: .panel(.windowBackground, radius: 14),
+                        size: CGSize(width: 640, height: 0), frame: .panel(.windowBackground, radius: 14),
                         file: dir.appendingPathComponent("rule-editor.png"))
         }
         await shoot(GeneralSettings().environmentObject(model), size: CGSize(width: 620, height: 520),
