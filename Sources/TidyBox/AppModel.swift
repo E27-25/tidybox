@@ -364,14 +364,6 @@ final class AppModel: ObservableObject {
         suggestions.removeAll { $0.id == s.id }
     }
 
-    func addWordRule(word: String, bucketID: UUID) {
-        let w = word.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !w.isEmpty else { return }
-        state.rules.insert(Rule(name: "Names with \"\(w)\" go to \(bucketName(bucketID))",
-                                conditions: [.nameContains(text: w)],
-                                action: .moveToBucket(id: bucketID)), at: 0)
-    }
-
     // MARK: - Weekly review
 
     func startReview() {
@@ -420,6 +412,18 @@ final class AppModel: ObservableObject {
 
     func revealStateFile() {
         if let url = store?.fileURL { reveal(url) }
+    }
+
+    /// Asks for one folder, e.g. for a rule's destination.
+    func chooseFolder(prompt: String) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = prompt
+        NSApp.activate(ignoringOtherApps: true)
+        return panel.runModal() == .OK ? panel.url : nil
     }
 
     private func choose(directories: Bool, prompt: String) -> [URL] {

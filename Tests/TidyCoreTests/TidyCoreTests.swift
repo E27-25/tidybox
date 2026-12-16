@@ -315,3 +315,41 @@ final class ShortcutTests: XCTestCase {
         XCTAssertNil(Shortcut.fromPreset("unknown") as Shortcut??)
     }
 }
+
+final class RuleEditingTests: XCTestCase {
+    func testFieldsRoundTripThroughStartingValues() {
+        for field in Condition.Field.allCases {
+            XCTAssertEqual(Condition.starting(field, folder: "~/Downloads").field, field)
+        }
+    }
+
+    func testProblems() {
+        XCTAssertNotNil(Condition.extensionIn(extensions: []).problem)
+        XCTAssertNotNil(Condition.nameContains(text: "  ").problem)
+        XCTAssertNotNil(Condition.nameMatches(pattern: "([").problem)
+        XCTAssertNil(Condition.nameMatches(pattern: "^IMG_").problem)
+        XCTAssertNil(Condition.kindIs(kind: .image).problem)
+
+        var rule = Rule(name: "", conditions: [], action: .trash)
+        XCTAssertEqual(rule.problem, "Give the rule a name.")
+        rule.name = "Old installers"
+        XCTAssertEqual(rule.problem, "Add at least one condition.")
+        rule.conditions = [.kindIs(kind: .installer), .nameContains(text: "")]
+        XCTAssertNotNil(rule.problem)
+        rule.conditions[1] = .olderThanDays(days: 7)
+        XCTAssertNil(rule.problem)
+    }
+
+    func testParseExtensions() {
+        XCTAssertEqual(Condition.parseExtensions("pdf, .DOCX  key;pdf"), ["pdf", "docx", "key"])
+        XCTAssertEqual(Condition.parseExtensions(" , "), [])
+    }
+
+    func testMatchingIgnoresEnabledAndOrder() throws {
+        let t = try TempDir()
+        let items = [item(try t.file("a.pdf")), item(try t.file("b.png")), item(try t.file("c.PDF"))]
+        let rule = Rule(name: "PDFs", enabled: false, conditions: [.extensionIn(extensions: ["pdf"])], action: .trash)
+        let found = RuleEngine(rules: [], buckets: []).matching(rule, in: items)
+        XCTAssertEqual(found.map(\.name), ["a.pdf", "c.PDF"])
+    }
+}

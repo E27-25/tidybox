@@ -91,10 +91,16 @@ struct FoldersSettings: View {
 }
 
 struct RulesSettings: View {
+    /// A rule open in the editor sheet.
+    struct Editing: Identifiable {
+        let id = UUID()
+        var rule: Rule
+        var isNew: Bool
+    }
+
     @EnvironmentObject var model: AppModel
     @State private var selected: UUID?
-    @State private var word = ""
-    @State private var bucketID: UUID?
+    @State private var editing: Editing?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -128,36 +134,65 @@ struct RulesSettings: View {
                 .onMove { from, to in model.state.rules.move(fromOffsets: from, toOffset: to) }
             }
             .listStyle(.bordered(alternatesRowBackgrounds: true))
-            EditableListFooter(add: nil, remove: removeSelected, canRemove: selected != nil,
-                               note: "Drag to reorder.")
-            HStack(spacing: 6) {
-                Text("New rule: names containing")
-                TextField("word", text: $word)
-                    .frame(width: 110)
-                Text("go to")
-                Picker("", selection: $bucketID) {
-                    Text("Choose…").tag(UUID?.none)
-                    ForEach(model.state.buckets) { Text($0.name).tag(UUID?.some($0.id)) }
+            .contextMenu(forSelectionType: UUID.self) { ids in
+                if let id = ids.first {
+                    Button("Edit Rule…") { edit(id) }
+                    Button("Duplicate") { duplicate(id) }
+                    Divider()
+                    Button("Remove") { remove(id) }
                 }
-                .labelsHidden()
-                .frame(width: 140)
-                Button("Add Rule") {
-                    if let id = bucketID {
-                        model.addWordRule(word: word, bucketID: id)
-                        word = ""
-                    }
-                }
-                .disabled(word.trimmingCharacters(in: .whitespaces).isEmpty || bucketID == nil)
+            } primaryAction: { ids in
+                if let id = ids.first { edit(id) }
             }
-            .padding(.top, 4)
+            HStack {
+                EditableListFooter(add: newRule, remove: { if let id = selected { remove(id) } },
+                                   canRemove: selected != nil,
+                                   note: "Double-click a rule to edit it. Drag to reorder.")
+                Button("Edit…") { if let id = selected { edit(id) } }
+                    .disabled(selected == nil)
+            }
         }
         .padding(20)
+        .sheet(item: $editing) { e in
+            RuleEditor(rule: e.rule, title: e.isNew ? "New Rule" : "Edit Rule",
+                       save: { save($0, isNew: e.isNew) }, cancel: { editing = nil })
+                .environmentObject(model)
+        }
     }
 
-    private func removeSelected() {
-        guard let id = selected else { return }
+    private func newRule() {
+        let first = model.destinations.first.map { RuleAction.moveToBucket(id: $0.id) } ?? .trash
+        editing = Editing(rule: Rule(name: "", conditions: [], action: first), isNew: true)
+    }
+
+    private func edit(_ id: UUID) {
+        guard let rule = model.state.rules.first(where: { $0.id == id }) else { return }
+        editing = Editing(rule: rule, isNew: false)
+    }
+
+    private func duplicate(_ id: UUID) {
+        guard let i = model.state.rules.firstIndex(where: { $0.id == id }) else { return }
+        var copy = model.state.rules[i]
+        copy.id = UUID()
+        copy.name += " copy"
+        copy.origin = .user
+        model.state.rules.insert(copy, at: i + 1)
+        selected = copy.id
+    }
+
+    private func remove(_ id: UUID) {
         model.state.rules.removeAll { $0.id == id }
-        selected = nil
+        if selected == id { selected = nil }
+    }
+
+    private func save(_ rule: Rule, isNew: Bool) {
+        if isNew {
+            model.state.rules.insert(rule, at: 0)
+        } else if let i = model.state.rules.firstIndex(where: { $0.id == rule.id }) {
+            model.state.rules[i] = rule
+        }
+        selected = rule.id
+        editing = nil
     }
 }
 
