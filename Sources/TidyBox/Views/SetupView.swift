@@ -231,7 +231,7 @@ private struct FoldersPage: View {
     var body: some View {
         VStack(spacing: 0) {
             PageTitle(title: "Choose Your Folders",
-                      subtitle: "New files in these folders show up in your Inbox. You sort them into your own folders.")
+                      subtitle: "New files here show up in your Inbox. You sort them into your folders.")
                 .padding(.top, 40)
                 .padding(.bottom, 22)
             VStack(alignment: .leading, spacing: 16) {
@@ -248,7 +248,7 @@ private struct FoldersPage: View {
                         }
                     }
                     .listStyle(.bordered(alternatesRowBackgrounds: true))
-                    .frame(height: 76)
+                    .frame(height: 54)
                     EditableListFooter(add: { model.chooseWatchedFolder() },
                                        remove: removeWatched,
                                        canRemove: watchedSelection != nil && model.state.settings.watchedFolders.count > 1)
@@ -264,7 +264,7 @@ private struct FoldersPage: View {
                         }
                     }
                     .listStyle(.bordered(alternatesRowBackgrounds: true))
-                    .frame(height: 136)
+                    .frame(height: 174)
                     EditableListFooter(add: { model.chooseBucketFolders() },
                                        remove: removeBucket,
                                        canRemove: bucketSelection != nil,

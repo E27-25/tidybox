@@ -269,20 +269,20 @@ struct FileListPane: View {
                 Text(Format.added(item.created))
                     .foregroundStyle(.secondary)
             }
-            .width(min: 100, ideal: 140)
+            .width(min: 120, ideal: 150)
 
             TableColumn("Size", value: \.size) { item in
                 Text(Format.size(item.size))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-            .width(min: 56, ideal: 64)
+            .width(64)
 
             TableColumn("Kind", value: \.kindDescription) { item in
                 Text(item.kindDescription)
                     .foregroundStyle(.secondary)
             }
-            .width(min: 80, ideal: 108)
+            .width(min: 80, ideal: 104)
         } rows: {
             ForEach(visibleItems) { item in
                 TableRow(item)
